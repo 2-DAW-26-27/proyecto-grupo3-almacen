@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * Un almacén tiene una licencia de almacén y contiene varios pasillos.
- * Representa un almacén dentro del sistema. PRUEBA
+ * Representa un almacén dentro del sistema.
  */
 @Entity
 @Table(name = "almacenes")
