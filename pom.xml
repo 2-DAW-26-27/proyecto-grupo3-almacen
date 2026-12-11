@@ -9,7 +9,7 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>org.alixar.daw2.JoseManuel</groupId>
-	<artifactId>dwese-ticket-logger-webapp</artifactId>
+	<artifactId>almacen</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name/>
 	<description/>
