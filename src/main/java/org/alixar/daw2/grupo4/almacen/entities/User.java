@@ -9,6 +9,8 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 /**
  * La clase `User` representa una entidad que modela un usuario en el sistema.
@@ -49,7 +51,7 @@ public class User {
     // Campo que almacena la contraseña encriptada del usuario.
     @NotEmpty(message = "{msg.user.password.notEmpty}")
     @Size(min = 8, message = "{msg.user.password.size}")
-    @Column(name = "password", nullable = false)
+    @Column(name = "password")
     private String password;
 
     // Campo que indica si el usuario está habilitado.
@@ -106,5 +108,14 @@ public class User {
     public void setPassword(String password) {
         this.password = password;
         this.lastPasswordChangeDate = LocalDateTime.now();
+    }
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("provider ASC")
+    private List<UserIdentity> identities = new ArrayList<>();
+
+    // Verificar si el usuario tiene una contraseña establecida.
+    public boolean hasPassword() {
+        return this.password != null && !this.password.isBlank();
     }
 }
