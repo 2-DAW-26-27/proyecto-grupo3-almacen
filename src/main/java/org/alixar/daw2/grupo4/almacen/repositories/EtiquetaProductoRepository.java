@@ -2,23 +2,21 @@ package org.alixar.daw2.grupo4.almacen.repositories;
 
 import org.alixar.daw2.grupo4.almacen.entities.EtiquetaProducto;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
-/**
- * Repositorio para gestionar las operaciones de acceso a datos
- * de la entidad EtiquetaProducto.
- * Además de las operaciones CRUD, permite comprobar duplicados.
- */
-public interface EtiquetaProductoRepository extends JpaRepository<EtiquetaProducto, Long> {
+ //Repositorio para gestionar las operaciones de acceso a datos de la entidad EtiquetaProducto.
 
-    // Al CREAR: ¿existe ya una etiqueta con este código de barras?
+public interface EtiquetaProductoRepository extends JpaRepository<EtiquetaProducto, Long>, JpaSpecificationExecutor<EtiquetaProducto> {
+
+    // Cuando se crea: Existe una etiqueta con el mismo código de barras?
     boolean existsByCodigoBarras(String codigoBarras);
 
-    // Al EDITAR: ¿existe OTRA etiqueta (distinta de la actual) con este código?
+    // Al editar: Existe otra etiqueta distinta a la actual con este codigo?
     boolean existsByCodigoBarrasAndIdNot(String codigoBarras, Long id);
 
-    // Al CREAR: ¿esta caja ya tiene una etiqueta asignada?
+    // Al crear: Esta caja ya tiene una etiqueta asignada?
     boolean existsByCajaId(Long cajaId);
 
-    // Al EDITAR: ¿esta caja ya tiene OTRA etiqueta distinta de la actual?
+    // Al editar: Esta caja ya tiene otra etiqueta distinta a la actual?
     boolean existsByCajaIdAndIdNot(Long cajaId, Long id);
 }
