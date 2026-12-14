@@ -23,6 +23,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -212,6 +213,18 @@ public class CajaController {
         return "redirect:/cajas";
     }
 
+    /**
+     * Elimina una caja mediante su identificador.
+     * Si la caja tiene una etiqueta asociada no se puede eliminar
+     * y se muestra el mensaje correspondiente.
+     *
+     * @param id identificador de la caja que se quiere eliminar
+     * @param redirectAttributes atributos utilizados para enviar mensajes
+     *                           durante las redirecciones
+     * @param locale configuración regional para obtener los mensajes
+     * @return redirección a la lista de cajas
+     */
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/delete")
     public String deleteCaja(@RequestParam("id") Long id,
                              RedirectAttributes redirectAttributes,

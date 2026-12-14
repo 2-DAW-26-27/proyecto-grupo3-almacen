@@ -21,6 +21,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -245,6 +246,16 @@ public class EtiquetaProductoController {
         return "redirect:/etiquetas";
     }
 
+    /**
+     * Elimina una etiqueta mediante su identificador.
+     *
+     * @param id identificador de la etiqueta que se quiere eliminar
+     * @param redirectAttributes atributos utilizados para enviar mensajes
+     *                           durante las redirecciones
+     * @param locale configuración regional para obtener los mensajes
+     * @return redirección a la lista de etiquetas
+     */
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/delete")
     public String deleteEtiqueta(@RequestParam("id") Long id,
                                  RedirectAttributes redirectAttributes,

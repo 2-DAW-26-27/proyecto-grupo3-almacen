@@ -22,6 +22,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -191,6 +192,18 @@ public class EstanteriaController {
         return "redirect:/estanterias";
     }
 
+    /**
+     * Elimina una estantería mediante su identificador.
+     * Si la estantería tiene cajas asociadas, la base de datos
+     * impide su eliminación y se muestra el mensaje correspondiente.
+     *
+     * @param id identificador de la estantería que se quiere eliminar
+     * @param redirectAttributes atributos utilizados para enviar mensajes
+     *                           durante las redirecciones
+     * @param locale configuración regional para obtener los mensajes
+     * @return redirección a la lista de estanterías
+     */
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/delete")
     public String deleteEstanteria(@RequestParam("id") Long id,
                                    RedirectAttributes redirectAttributes,

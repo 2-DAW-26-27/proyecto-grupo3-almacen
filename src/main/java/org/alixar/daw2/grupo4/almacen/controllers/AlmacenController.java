@@ -15,6 +15,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 import java.util.Locale;
@@ -228,6 +229,7 @@ public class AlmacenController {
      * @param locale configuración regional para obtener los mensajes
      * @return redirección a la lista de almacenes
      */
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/delete")
     public String deleteAlmacen(@RequestParam("id") Long id,
                                 RedirectAttributes redirectAttributes,

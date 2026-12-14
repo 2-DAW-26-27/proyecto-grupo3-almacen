@@ -22,6 +22,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -206,6 +207,18 @@ public class PasilloController {
         return "redirect:/pasillos";
     }
 
+    /**
+     * Elimina un pasillo mediante su identificador.
+     * Si el pasillo tiene estanterías asociadas, la base de datos
+     * impide su eliminación y se muestra el mensaje correspondiente.
+     *
+     * @param id identificador del pasillo que se quiere eliminar
+     * @param redirectAttributes atributos utilizados para enviar mensajes
+     *                           durante las redirecciones
+     * @param locale configuración regional para obtener los mensajes
+     * @return redirección a la lista de pasillos
+     */
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/delete")
     public String deletePasillo(@RequestParam("id") Long id,
                                 RedirectAttributes redirectAttributes,
