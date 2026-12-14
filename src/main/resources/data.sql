@@ -27,6 +27,14 @@ INSERT IGNORE INTO etiquetas_producto (id, codigo_barras, caja_id) VALUES
 (1, '8412345678905', 1);
 
 
+
+-- Insertar datos de ejemplo para 'roles'
+INSERT IGNORE INTO roles (id, name) VALUES
+(1, 'ROLE_ADMIN'),
+(2, 'ROLE_MANAGER'),
+(3, 'ROLE_USER');
+
+
 -- Insertar datos de ejemplo para 'users'. La contraseña de cada usuario es password
 INSERT IGNORE INTO users (id, username, password, enabled, first_name,
 last_name, image, created_date, last_modified_date, last_password_change_date) VALUES

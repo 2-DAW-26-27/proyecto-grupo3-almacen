@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head th:replace="fragments/head :: head (#{msg.caja.list.title})"></head>
 
@@ -29,7 +29,7 @@
             <th th:text="#{msg.caja.table.contenido}">Contenido</th>
             <th th:text="#{msg.caja.table.estanteria}">Estantería</th>
             <th th:text="#{msg.caja.table.etiqueta}">Etiqueta</th>
-            <th th:text="#{msg.caja.table.actions}">Acciones</th>
+            <th sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:text="#{msg.caja.table.actions}">Acciones</th>
         </tr>
         </thead>
 
@@ -47,14 +47,15 @@
             <!-- Muestra el código de barras de la etiqueta o un texto si no tiene. -->
             <td th:text="${caja.etiquetaProducto != null} ? ${caja.etiquetaProducto.codigoBarras} : #{msg.caja.noEtiqueta}"></td>
 
-            <td>
+            <td sec:authorize="hasAnyRole('MANAGER', 'ADMIN')">
                 <!-- Enlace para editar la caja seleccionada, enviando su ID. -->
                 <a th:href="@{/cajas/edit(id=${caja.id})}"
+                   sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"
                    class="btn btn-primary btn-sm"
                    th:text="#{msg.caja.button.edit}">Editar</a>
 
                 <!-- Formulario para eliminar la caja mediante su ID. -->
-                <form th:action="@{/cajas/delete}" method="post" class="d-inline">
+                <form sec:authorize="hasRole('ADMIN')" th:action="@{/cajas/delete}" method="post" class="d-inline">
                     <input type="hidden" name="id" th:value="${caja.id}"/>
 
                     <!-- Botón que solicita confirmación antes de eliminar la caja. -->
@@ -69,7 +70,7 @@
     </table>
 
     <!-- Enlace para acceder al formulario de creación de una caja. -->
-    <a th:href="@{/cajas/new}" class="btn btn-success mt-3"
+    <a sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:href="@{/cajas/new}" class="btn btn-success mt-3"
        th:text="#{msg.caja.button.add}">Añadir caja</a>
 
     <!-- Enlace para volver a la página principal de la aplicación. -->

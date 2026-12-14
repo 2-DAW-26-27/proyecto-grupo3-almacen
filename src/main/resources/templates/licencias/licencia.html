@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <!-- Carga la cabecera común y establece el título de la página. -->
 <head th:replace="fragments/head :: head (#{msg.licencia.list.title})"></head>
@@ -29,7 +29,7 @@
             <th th:text="#{msg.licencia.table.diaMatriculacion}">Día de matriculación</th>
             <th th:text="#{msg.licencia.table.imagen}">Imagen</th>
             <th th:text="#{msg.licencia.table.almacen}">Almacén</th>
-            <th th:text="#{msg.licencia.table.actions}">Acciones</th>
+            <th sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:text="#{msg.licencia.table.actions}">Acciones</th>
         </tr>
         </thead>
 
@@ -51,14 +51,15 @@
             <!-- Muestra el ID y la ciudad del almacén al que pertenece la licencia. -->
             <td th:text="${licencia.almacen.id + ' - ' + licencia.almacen.ciudad}"></td>
 
-            <td>
+            <td sec:authorize="hasAnyRole('MANAGER', 'ADMIN')">
                 <!-- Enlace para editar la licencia seleccionada, enviando su ID. -->
                 <a th:href="@{/licencias/edit(id=${licencia.id})}"
+                   sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"
                    class="btn btn-primary btn-sm"
                    th:text="#{msg.licencia.button.edit}">Editar</a>
 
                 <!-- Formulario para eliminar la licencia mediante su ID. -->
-                <form th:action="@{/licencias/delete}" method="post" class="d-inline">
+                <form sec:authorize="hasRole('ADMIN')" th:action="@{/licencias/delete}" method="post" class="d-inline">
                     <input type="hidden" name="id" th:value="${licencia.id}"/>
 
                     <!-- Botón que solicita confirmación antes de eliminar la licencia. -->
@@ -73,7 +74,7 @@
     </table>
 
     <!-- Enlace para acceder al formulario de creación de una licencia. -->
-    <a th:href="@{/licencias/new}" class="btn btn-success mt-3"
+    <a sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:href="@{/licencias/new}" class="btn btn-success mt-3"
        th:text="#{msg.licencia.button.add}">Añadir licencia</a>
 
     <!-- Enlace para volver a la página principal de la aplicación. -->

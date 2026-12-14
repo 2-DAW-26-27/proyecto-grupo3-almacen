@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head th:replace="fragments/head :: head (#{msg.estanteria.list.title})"></head>
 
@@ -28,7 +28,7 @@
             <th th:text="#{msg.estanteria.table.material}">Material</th>
             <th th:text="#{msg.estanteria.table.lleno}">Llena</th>
             <th th:text="#{msg.estanteria.table.pasillo}">Pasillo</th>
-            <th th:text="#{msg.estanteria.table.actions}">Acciones</th>
+            <th sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:text="#{msg.estanteria.table.actions}">Acciones</th>
         </tr>
         </thead>
 
@@ -45,14 +45,15 @@
             <!-- Muestra el número del pasillo al que pertenece la estantería. -->
             <td th:text="${estanteria.pasillo.numero}"></td>
 
-            <td>
+            <td sec:authorize="hasAnyRole('MANAGER', 'ADMIN')">
                 <!-- Enlace para editar la estantería seleccionada, enviando su ID. -->
                 <a th:href="@{/estanterias/edit(id=${estanteria.id})}"
+                   sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"
                    class="btn btn-primary btn-sm"
                    th:text="#{msg.estanteria.button.edit}">Editar</a>
 
                 <!-- Formulario para eliminar la estantería mediante su ID. -->
-                <form th:action="@{/estanterias/delete}" method="post" class="d-inline">
+                <form sec:authorize="hasRole('ADMIN')" th:action="@{/estanterias/delete}" method="post" class="d-inline">
                     <input type="hidden" name="id" th:value="${estanteria.id}"/>
 
                     <!-- Botón que solicita confirmación antes de eliminar la estantería. -->
@@ -67,7 +68,7 @@
     </table>
 
     <!-- Enlace para acceder al formulario de creación de una estantería. -->
-    <a th:href="@{/estanterias/new}" class="btn btn-success mt-3"
+    <a sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:href="@{/estanterias/new}" class="btn btn-success mt-3"
        th:text="#{msg.estanteria.button.add}">Añadir estantería</a>
 
     <!-- Enlace para volver a la página principal de la aplicación. -->

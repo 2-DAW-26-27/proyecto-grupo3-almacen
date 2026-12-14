@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <!-- Carga la cabecera común y establece el título de la página. -->
 <head th:replace="fragments/head :: head (#{msg.pasillo.list.title})"></head>
@@ -28,7 +28,7 @@
             <th th:text="#{msg.pasillo.table.id}">ID</th>
             <th th:text="#{msg.pasillo.table.numero}">Número</th>
             <th th:text="#{msg.pasillo.table.almacen}">Almacén</th>
-            <th th:text="#{msg.pasillo.table.actions}">Acciones</th>
+            <th sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:text="#{msg.pasillo.table.actions}">Acciones</th>
         </tr>
         </thead>
 
@@ -43,14 +43,15 @@
             <!-- Muestra el identificador del almacén al que pertenece el pasillo. -->
             <td th:text="${pasillo.almacen.id}"></td>
 
-            <td>
+            <td sec:authorize="hasAnyRole('MANAGER', 'ADMIN')">
                 <!-- Enlace para acceder al formulario de edición del pasillo seleccionado. -->
                 <a th:href="@{/pasillos/edit(id=${pasillo.id})}"
+                   sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"
                    class="btn btn-primary btn-sm"
                    th:text="#{msg.pasillo.button.edit}">Editar</a>
 
                 <!-- Formulario para eliminar el pasillo mediante una petición POST. -->
-                <form th:action="@{/pasillos/delete}" method="post" class="d-inline">
+                <form sec:authorize="hasRole('ADMIN')" th:action="@{/pasillos/delete}" method="post" class="d-inline">
 
                     <!-- Campo oculto que envía el ID del pasillo que se quiere eliminar. -->
                     <input type="hidden" name="id" th:value="${pasillo.id}"/>
@@ -67,7 +68,7 @@
     </table>
 
     <!-- Enlace para abrir el formulario de creación de un nuevo pasillo. -->
-    <a th:href="@{/pasillos/new}" class="btn btn-success mt-3"
+    <a sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:href="@{/pasillos/new}" class="btn btn-success mt-3"
        th:text="#{msg.pasillo.button.add}">Añadir pasillo</a>
 
     <!-- Enlace para volver a la página principal de la aplicación. -->

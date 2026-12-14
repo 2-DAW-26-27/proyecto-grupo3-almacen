@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head th:replace="fragments/head :: head (#{msg.etiqueta.list.title})"></head>
 
@@ -27,7 +27,7 @@
             <th th:text="#{msg.etiqueta.table.id}">ID</th>
             <th th:text="#{msg.etiqueta.table.codigoBarras}">Código de barras</th>
             <th th:text="#{msg.etiqueta.table.caja}">Caja</th>
-            <th th:text="#{msg.etiqueta.table.actions}">Acciones</th>
+            <th sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:text="#{msg.etiqueta.table.actions}">Acciones</th>
         </tr>
         </thead>
 
@@ -41,14 +41,15 @@
             <!-- Muestra el ID y el contenido de la caja a la que pertenece la etiqueta. -->
             <td th:text="${etiqueta.caja.id + ' - ' + etiqueta.caja.contenido}"></td>
 
-            <td>
+            <td sec:authorize="hasAnyRole('MANAGER', 'ADMIN')">
                 <!-- Enlace para editar la etiqueta seleccionada, enviando su ID. -->
                 <a th:href="@{/etiquetas/edit(id=${etiqueta.id})}"
+                   sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"
                    class="btn btn-primary btn-sm"
                    th:text="#{msg.etiqueta.button.edit}">Editar</a>
 
                 <!-- Formulario para eliminar la etiqueta mediante su ID. -->
-                <form th:action="@{/etiquetas/delete}" method="post" class="d-inline">
+                <form sec:authorize="hasRole('ADMIN')" th:action="@{/etiquetas/delete}" method="post" class="d-inline">
                     <input type="hidden" name="id" th:value="${etiqueta.id}"/>
 
                     <!-- Botón que solicita confirmación antes de eliminar la etiqueta. -->
@@ -63,7 +64,7 @@
     </table>
 
     <!-- Enlace para acceder al formulario de creación de una etiqueta. -->
-    <a th:href="@{/etiquetas/new}" class="btn btn-success mt-3"
+    <a sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:href="@{/etiquetas/new}" class="btn btn-success mt-3"
        th:text="#{msg.etiqueta.button.add}">Añadir etiqueta</a>
 
     <!-- Enlace para volver a la página principal de la aplicación. -->
