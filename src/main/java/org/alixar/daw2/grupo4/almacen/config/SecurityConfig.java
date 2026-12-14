@@ -11,12 +11,8 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
@@ -56,7 +52,7 @@ public class SecurityConfig {
                             .requestMatchers("/*/delete").hasRole("ADMIN")// Solo ADMIN
                             .requestMatchers("/*/new", "/*/edit", "/*/insert", "/*/update", "/almacenes", "/licencias") .hasAnyRole("MANAGER", "ADMIN") //ADMIN y MANAGER
                             .requestMatchers("/pasillos", "/estanterias", "/cajas", "/etiquetas", "/uploads/**").authenticated()// Cualquiera registrado
-                            .anyRequest().hasRole("ADMIN"); // Cualquier otra solicitud solo ADMIN
+                            .anyRequest().authenticated(); // Cualquier otra solicitud requiere autenticación
                 })
                 .formLogin(form -> {
                     logger.debug("Configurando formulario de inicio de sesión");
