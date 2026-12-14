@@ -1,6 +1,7 @@
 package org.alixar.daw2.grupo4.almacen.entities;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -14,18 +15,13 @@ import java.util.List;
 import java.util.Set;
 /**
  * La clase `User` representa una entidad que modela un usuario en el sistema.
- * Contiene campos para almacenar información de autenticación y perfil del
- usuario,
- * incluyendo username, password, estado de habilitación, nombre, apellido e
- imagen de perfil.
- * Además, cuenta con campos de auditoría como la fecha de creación, última
- modificación
+ * Contiene campos para almacenar información de autenticación y perfil del usuario,
+ * incluyendo username, password, estado de habilitación, nombre, apellido e imagen de perfil.
+ * Además, cuenta con campos de auditoría como la fecha de creación, última modificación
  * y la fecha del último cambio de contraseña para mejorar la ciberseguridad.
  *
- * Las anotaciones de Lombok ayudan a reducir el código repetitivo al generar
- automáticamente
- * métodos comunes como getters, setters, constructores, y otros métodos estándar
- de los objetos.
+ * Las anotaciones de Lombok ayudan a reducir el código repetitivo al generar automáticamente
+ * métodos comunes como getters, setters, constructores, y otros métodos estándar de los objetos.
  */
 @Entity // Marca esta clase como una entidad JPA.
 @Table(name = "users") // Define el nombre de la tabla asociada a esta entidad.
@@ -33,8 +29,8 @@ import java.util.Set;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@ToString(exclude = "roles") // Excluye roles para evitar problemas de recursión en el toString.
-@EqualsAndHashCode(exclude = "roles") // Excluye roles para evitar recursión en equals y hashCode.
+@ToString(exclude = {"roles", "identities"}) // Excluye roles e identities para evitar problemas de recursión en el toString.
+@EqualsAndHashCode(exclude = {"roles", "identities"}) // Excluye roles e identities para evitar recursión en equals y hashCode.
 @EntityListeners(AuditingEntityListener.class) // Habilita las anotaciones de auditoría.
 public class User {
     // Campo que almacena el identificador único del usuario. Es autogenerado y clave primaria.
@@ -49,10 +45,14 @@ public class User {
     private String username;
 
     // Campo que almacena la contraseña encriptada del usuario.
-    @NotEmpty(message = "{msg.user.password.notEmpty}")
-    @Size(min = 8, message = "{msg.user.password.size}")
     @Column(name = "password")
     private String password;
+
+    // Campo que almacena el correo electrónico del usuario.
+    @Email
+    @Size(max = 150, message = "{msg.user.email.size}")
+    @Column(name = "email", unique = true, length = 150)
+    private String email;
 
     // Campo que indica si el usuario está habilitado.
     @NotNull(message = "{msg.user.enabled.notNull}")
@@ -60,15 +60,13 @@ public class User {
     private boolean enabled;
 
     // Campo que almacena el primer nombre del usuario.
-    @NotEmpty(message = "{msg.user.firstName.notEmpty}")
     @Size(max = 50, message = "{msg.user.firstName.size}")
-    @Column(name = "first_name", nullable = false, length = 50)
+    @Column(name = "first_name", length = 50)
     private String firstName;
 
     // Campo que almacena el apellido del usuario.
-    @NotEmpty(message = "{msg.user.lastName.notEmpty}")
     @Size(max = 50, message = "{msg.user.lastName.size}")
-    @Column(name = "last_name", nullable = false, length = 50)
+    @Column(name = "last_name", length = 50)
     private String lastName;
 
     // Campo que almacena la ruta de la imagen del perfil del usuario en disco.
@@ -99,20 +97,18 @@ public class User {
             inverseJoinColumns = @JoinColumn(name = "role_id")
     )
     private Set<Role> roles;
-    /**
-     * Establece la contraseña del usuario y actualiza la fecha del último cambio
-     de contraseña.
-     *
-     * @param password Nueva contraseña encriptada del usuario.
-     */
-    public void setPassword(String password) {
-        this.password = password;
-        this.lastPasswordChangeDate = LocalDateTime.now();
-    }
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("provider ASC")
     private List<UserIdentity> identities = new ArrayList<>();
+
+    // Establecer la contraseña del usuario y actualizar la fecha del último cambio de contraseña.
+    public void setPassword(String password) {
+        this.password = password;
+        if (password != null) {
+            this.lastPasswordChangeDate = LocalDateTime.now();
+        }
+    }
 
     // Verificar si el usuario tiene una contraseña establecida.
     public boolean hasPassword() {
