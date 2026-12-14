@@ -5,12 +5,18 @@ import org.alixar.daw2.grupo4.almacen.entities.Almacen;
 import org.alixar.daw2.grupo4.almacen.entities.Pasillo;
 import org.alixar.daw2.grupo4.almacen.repositories.AlmacenRepository;
 import org.alixar.daw2.grupo4.almacen.repositories.PasilloRepository;
+import org.alixar.daw2.grupo4.almacen.specifications.PasilloSpecifications;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -18,23 +24,15 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.security.access.prepost.PreAuthorize;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-/**
- * Controlador encargado de gestionar las operaciones relacionadas
- * con los pasillos del almacén.
- * Permite listar, crear, editar y eliminar pasillos, además de
- * gestionar las validaciones y los posibles errores.
- */
 @Controller
 @RequestMapping("/pasillos")
 public class PasilloController {
 
     private static final Logger logger =
             LoggerFactory.getLogger(PasilloController.class);
-
 
     @Autowired
     private PasilloRepository pasilloRepository;
@@ -45,50 +43,48 @@ public class PasilloController {
     @Autowired
     private MessageSource messageSource;
 
-
-    /**
-     * Muestra la lista de todos los pasillos registrados.
-     * Obtiene los datos de la base de datos y los envía a la vista.
-     * Si se produce un error, muestra un mensaje de error.
-     *
-     * @param model modelo utilizado para enviar los datos a la vista
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista que muestra la lista de pasillos
-     */
     @GetMapping
-    public String listPasillos(Model model, Locale locale){
-        logger.info("Solicitando la lista de pasillos...");
+    public String listPasillos(
+            @RequestParam(required = false) Integer numero,
+            @RequestParam(required = false) Long almacenId,
+            @RequestParam(defaultValue = "id") String sortField,
+            @RequestParam(defaultValue = "asc") String sortDir,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Model model, Locale locale) {
+        logger.info("Listando pasillos: numero={}, almacenId={}, sort={} {}, page={}",
+                numero, almacenId, sortField, sortDir, page);
 
-        List<Pasillo> listPasillos = null;
+        Page<Pasillo> pagePasillos = null;
 
-        try{
-            listPasillos = pasilloRepository.findAll();
-            logger.info("Se han cargado {} pasillos.", listPasillos.size());
-        } catch(DataAccessException e){
+        try {
+            Sort sort = Sort.by(Sort.Direction.fromString(sortDir), sortField);
+            Pageable pageable = PageRequest.of(page, size, sort);
+
+            Specification<Pasillo> spec = PasilloSpecifications.hasNumero(numero)
+                    .and(PasilloSpecifications.hasAlmacen(almacenId));
+
+            pagePasillos = pasilloRepository.findAll(spec, pageable);
+            model.addAttribute("listAlmacenes", almacenRepository.findAll());
+        } catch (DataAccessException e) {
             logger.error("Error al listar los pasillos: {}", e.getMessage());
-
-            model.addAttribute("errorMessage", messageSource.getMessage
-                    ("msg.pasillo-controller.list.error", null, locale));
+            model.addAttribute("errorMessage",
+                    messageSource.getMessage(
+                            "msg.pasillo-controller.list.error", null, locale));
         }
 
-        model.addAttribute("listPasillos", listPasillos);
+        model.addAttribute("pagePasillos", pagePasillos);
+        model.addAttribute("numero", numero);
+        model.addAttribute("almacenId", almacenId);
+        model.addAttribute("sortField", sortField);
+        model.addAttribute("sortDir", sortDir);
+
         return "pasillos/pasillo";
     }
 
-    /**
-     * Muestra el formulario para crear un nuevo pasillo.
-     * Inicializa un objeto Pasillo y prepara el almacén para
-     * poder seleccionar uno en el formulario.
-     *
-     * @param model modelo utilizado para enviar los datos a la vista
-     * @param redirectAttributes atributos utilizados para enviar mensajes
-     *                           durante las redirecciones
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista del formulario de pasillos
-     */
     @GetMapping("/new")
     public String showNewForm(Model model, RedirectAttributes redirectAttributes,
-                              Locale locale){
+                              Locale locale) {
         logger.info("Mostrando formulario para nuevo pasillo.");
 
         Pasillo pasillo = new Pasillo();
@@ -98,22 +94,10 @@ public class PasilloController {
         return loadAlmacenesAndShowForm(model, redirectAttributes, locale);
     }
 
-    /**
-     * Muestra el formulario para editar un pasillo existente.
-     * Busca el pasillo mediante su identificador y comprueba
-     * que exista antes de mostrar el formulario.
-     *
-     * @param id identificador del pasillo que se quiere editar
-     * @param model modelo utilizado para enviar los datos a la vista
-     * @param redirectAttributes atributos utilizados para enviar mensajes
-     *                           durante las redirecciones
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista del formulario o redirección a la lista
-     *         de pasillos si se produce algún error
-     */
-    @GetMapping("edit")
-    public String showEditForm(@RequestParam("id") Long id, Model model, RedirectAttributes redirectAttributes,
-                               Locale locale){
+    @GetMapping("/edit")
+    public String showEditForm(@RequestParam("id") Long id, Model model,
+                               RedirectAttributes redirectAttributes,
+                               Locale locale) {
         logger.info("Mostrando formulario de edición para el pasillo con ID {}", id);
 
         try {
@@ -132,7 +116,8 @@ public class PasilloController {
             model.addAttribute("pasillo", pasillo.get());
 
         } catch (DataAccessException e) {
-            logger.error("Error al obtener el pasillo con ID {}: {}", id, e.getMessage());
+            logger.error("Error al obtener el pasillo con ID {}: {}",
+                    id, e.getMessage());
 
             redirectAttributes.addFlashAttribute("errorMessage",
                     messageSource.getMessage(
@@ -144,25 +129,11 @@ public class PasilloController {
         return loadAlmacenesAndShowForm(model, redirectAttributes, locale);
     }
 
-    /**
-     * Recibe los datos del formulario para insertar un nuevo pasillo.
-     * Comprueba que los datos sean válidos, que se haya seleccionado
-     * un almacén y que el número del pasillo no esté repetido.
-     * Si las comprobaciones son correctas, guarda el pasillo.
-     *
-     * @param pasillo objeto con los datos del pasillo recibido del formulario
-     * @param result resultado de las validaciones del formulario
-     * @param model modelo utilizado para enviar los datos a la vista
-     * @param redirectAttributes atributos utilizados para enviar mensajes
-     *                           durante las redirecciones
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista del formulario si hay errores o redirección
-     *         a la lista de pasillos
-     */
     @PostMapping("/insert")
-    public String insertPasillo(@Valid @ModelAttribute("pasillo") Pasillo pasillo, BindingResult result,
-                                Model model, RedirectAttributes redirectAttributes, Locale locale){
-
+    public String insertPasillo(@Valid @ModelAttribute("pasillo") Pasillo pasillo,
+                                BindingResult result, Model model,
+                                RedirectAttributes redirectAttributes,
+                                Locale locale) {
         logger.info("Insertando nuevo pasillo número {}", pasillo.getNumero());
 
         try {
@@ -196,21 +167,6 @@ public class PasilloController {
         return "redirect:/pasillos";
     }
 
-    /**
-     * Recibe los datos del formulario para actualizar un pasillo existente.
-     * Comprueba las validaciones, que se haya seleccionado un almacén
-     * y que el número no esté asignado a otro pasillo.
-     * Si todas las comprobaciones son correctas, guarda los cambios.
-     *
-     * @param pasillo objeto con los datos actualizados del pasillo
-     * @param result resultado de las validaciones del formulario
-     * @param model modelo utilizado para enviar los datos a la vista
-     * @param redirectAttributes atributos utilizados para enviar mensajes
-     *                           durante las redirecciones
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista del formulario si hay errores o redirección
-     *         a la lista de pasillos
-     */
     @PostMapping("/update")
     public String updatePasillo(@Valid @ModelAttribute("pasillo") Pasillo pasillo,
                                 BindingResult result, Model model,
@@ -275,7 +231,6 @@ public class PasilloController {
             logger.info("Pasillo con ID {} eliminado con éxito.", id);
 
         } catch (DataIntegrityViolationException e) {
-            // La clave ajena de estanterias impide borrar un pasillo con estanterías
             logger.warn("No se puede eliminar el pasillo con ID {}: tiene estanterías.", id);
 
             redirectAttributes.addFlashAttribute("errorMessage",
@@ -283,7 +238,8 @@ public class PasilloController {
                             "msg.pasillo-controller.delete.hasEstanterias", null, locale));
 
         } catch (DataAccessException e) {
-            logger.error("Error al eliminar el pasillo con ID {}: {}", id, e.getMessage());
+            logger.error("Error al eliminar el pasillo con ID {}: {}",
+                    id, e.getMessage());
 
             redirectAttributes.addFlashAttribute("errorMessage",
                     messageSource.getMessage(
@@ -293,33 +249,12 @@ public class PasilloController {
         return "redirect:/pasillos";
     }
 
-    /**
-     * Comprueba que se haya seleccionado un almacén para el pasillo.
-     * Si no se ha seleccionado ninguno, añade un error de validación
-     * al campo correspondiente.
-     *
-     * @param pasillo pasillo cuyos datos se quieren comprobar
-     * @param result resultado donde se registra el error de validación
-     */
     private void checkAlmacenSelected(Pasillo pasillo, BindingResult result) {
         if (pasillo.getAlmacen() == null || pasillo.getAlmacen().getId() == null) {
             result.rejectValue("almacen.id", "msg.pasillo.almacen.notNull");
         }
     }
 
-    /**
-     * Carga la lista de almacenes y la añade al modelo para mostrar
-     * el formulario de creación o edición de un pasillo.
-     * Si se produce un error al obtener los almacenes, realiza
-     * una redirección a la lista de pasillos mostrando un mensaje.
-     *
-     * @param model modelo utilizado para enviar los almacenes a la vista
-     * @param redirectAttributes atributos utilizados para enviar mensajes
-     *                           durante las redirecciones
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista del formulario o redirección a la lista
-     *         de pasillos si se produce un error
-     */
     private String loadAlmacenesAndShowForm(Model model,
                                             RedirectAttributes redirectAttributes,
                                             Locale locale) {
@@ -338,5 +273,4 @@ public class PasilloController {
             return "redirect:/pasillos";
         }
     }
-
 }

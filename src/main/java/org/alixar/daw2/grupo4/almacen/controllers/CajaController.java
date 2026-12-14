@@ -6,12 +6,18 @@ import org.alixar.daw2.grupo4.almacen.entities.Estanteria;
 import org.alixar.daw2.grupo4.almacen.repositories.CajaRepository;
 import org.alixar.daw2.grupo4.almacen.repositories.EstanteriaRepository;
 import org.alixar.daw2.grupo4.almacen.repositories.EtiquetaProductoRepository;
+import org.alixar.daw2.grupo4.almacen.specifications.CajaSpecifications;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -19,16 +25,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.security.access.prepost.PreAuthorize;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-/**
- * Controlador encargado de gestionar las operaciones relacionadas
- * con las cajas del almacén.
- * Permite listar, crear, editar y eliminar cajas, además de
- * gestionar las validaciones y los posibles errores.
- */
 @Controller
 @RequestMapping("/cajas")
 public class CajaController {
@@ -48,55 +47,50 @@ public class CajaController {
     @Autowired
     private MessageSource messageSource;
 
-    /**
-     * Muestra la lista de todas las cajas registradas.
-     * Obtiene los datos de la base de datos y los envía a la vista.
-     * Si se produce un error, muestra un mensaje de error.
-     *
-     * @param model modelo utilizado para enviar los datos a la vista
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista que muestra la lista de cajas
-     */
     @GetMapping
-    public String listCajas(Model model, Locale locale) {
-        logger.info("Solicitando la lista de cajas...");
+    public String listCajas(
+            @RequestParam(required = false) String contenido,
+            @RequestParam(required = false) Long estanteriaId,
+            @RequestParam(defaultValue = "id") String sortField,
+            @RequestParam(defaultValue = "asc") String sortDir,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Model model, Locale locale) {
+        logger.info("Listando cajas: contenido={}, estanteriaId={}, sort={} {}, page={}",
+                contenido, estanteriaId, sortField, sortDir, page);
 
-        List<Caja> listCajas = null;
+        Page<Caja> pageCajas = null;
 
         try {
-            listCajas = cajaRepository.findAll();
-            logger.info("Se han cargado {} cajas.", listCajas.size());
+            Sort sort = Sort.by(Sort.Direction.fromString(sortDir), sortField);
+            Pageable pageable = PageRequest.of(page, size, sort);
+
+            Specification<Caja> spec = CajaSpecifications.hasContenido(contenido)
+                    .and(CajaSpecifications.hasEstanteria(estanteriaId));
+
+            pageCajas = cajaRepository.findAll(spec, pageable);
+            model.addAttribute("listEstanterias", estanteriaRepository.findAll());
         } catch (DataAccessException e) {
             logger.error("Error al listar las cajas: {}", e.getMessage());
-
             model.addAttribute("errorMessage",
-                    messageSource.getMessage(
-                            "msg.caja-controller.list.error", null, locale));
+                    messageSource.getMessage("msg.caja-controller.list.error", null, locale));
         }
 
-        model.addAttribute("listCajas", listCajas);
+        model.addAttribute("pageCajas", pageCajas);
+        model.addAttribute("contenido", contenido);
+        model.addAttribute("estanteriaId", estanteriaId);
+        model.addAttribute("sortField", sortField);
+        model.addAttribute("sortDir", sortDir);
 
         return "cajas/caja";
     }
 
-    /**
-     * Muestra el formulario para crear una nueva caja.
-     * Inicializa un objeto Caja y una estantería vacía para
-     * poder seleccionar una en el formulario.
-     *
-     * @param model modelo utilizado para enviar los datos a la vista
-     * @param redirectAttributes atributos utilizados para enviar mensajes
-     *                           durante las redirecciones
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista del formulario de cajas
-     */
     @GetMapping("/new")
     public String showNewForm(Model model, RedirectAttributes redirectAttributes,
                               Locale locale) {
         logger.info("Mostrando formulario para nueva caja.");
 
         Caja caja = new Caja();
-        // Estantería vacía para que el formulario pueda enlazar estanteria.id.
         caja.setEstanteria(new Estanteria());
 
         model.addAttribute("caja", caja);
@@ -104,19 +98,6 @@ public class CajaController {
         return loadEstanteriasAndShowForm(model, redirectAttributes, locale);
     }
 
-    /**
-     * Muestra el formulario para editar una caja existente.
-     * Busca la caja mediante su identificador y comprueba
-     * que exista antes de mostrar el formulario.
-     *
-     * @param id identificador de la caja que se quiere editar
-     * @param model modelo utilizado para enviar los datos a la vista
-     * @param redirectAttributes atributos utilizados para enviar mensajes
-     *                           durante las redirecciones
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista del formulario o redirección a la lista
-     *         de cajas si se produce algún error
-     */
     @GetMapping("/edit")
     public String showEditForm(@RequestParam("id") Long id, Model model,
                                RedirectAttributes redirectAttributes,
@@ -151,20 +132,6 @@ public class CajaController {
         return loadEstanteriasAndShowForm(model, redirectAttributes, locale);
     }
 
-    /**
-     * Recibe los datos del formulario para insertar una nueva caja.
-     * Comprueba que los datos sean válidos y que se haya seleccionado
-     * una estantería antes de guardar la caja en la base de datos.
-     *
-     * @param caja objeto con los datos de la caja recibidos del formulario
-     * @param result resultado de las validaciones del formulario
-     * @param model modelo utilizado para enviar los datos a la vista
-     * @param redirectAttributes atributos utilizados para enviar mensajes
-     *                           durante las redirecciones
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista del formulario si hay errores o redirección
-     *         a la lista de cajas
-     */
     @PostMapping("/insert")
     public String insertCaja(@Valid @ModelAttribute("caja") Caja caja,
                              BindingResult result, Model model,
@@ -193,7 +160,8 @@ public class CajaController {
                 model.addAttribute("listEstanterias", estanteriaRepository.findAll());
                 return "cajas/caja-form";
             } catch (DataAccessException loadException) {
-                logger.error("Error al recargar las estanterías: {}", loadException.getMessage());
+                logger.error("Error al recargar las estanterías: {}",
+                        loadException.getMessage());
                 redirectAttributes.addFlashAttribute("errorMessage",
                         messageSource.getMessage(
                                 "msg.caja-controller.estanterias.error", null, locale));
@@ -204,20 +172,6 @@ public class CajaController {
         return "redirect:/cajas";
     }
 
-    /**
-     * Recibe los datos del formulario para actualizar una caja existente.
-     * Comprueba que los datos sean válidos y que se haya seleccionado
-     * una estantería antes de guardar los cambios en la base de datos.
-     *
-     * @param caja objeto con los datos actualizados de la caja
-     * @param result resultado de las validaciones del formulario
-     * @param model modelo utilizado para enviar los datos a la vista
-     * @param redirectAttributes atributos utilizados para enviar mensajes
-     *                           durante las redirecciones
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista del formulario si hay errores o redirección
-     *         a la lista de cajas
-     */
     @PostMapping("/update")
     public String updateCaja(@Valid @ModelAttribute("caja") Caja caja,
                              BindingResult result, Model model,
@@ -247,7 +201,8 @@ public class CajaController {
                 model.addAttribute("listEstanterias", estanteriaRepository.findAll());
                 return "cajas/caja-form";
             } catch (DataAccessException loadException) {
-                logger.error("Error al recargar las estanterías: {}", loadException.getMessage());
+                logger.error("Error al recargar las estanterías: {}",
+                        loadException.getMessage());
                 redirectAttributes.addFlashAttribute("errorMessage",
                         messageSource.getMessage(
                                 "msg.caja-controller.estanterias.error", null, locale));
@@ -277,7 +232,6 @@ public class CajaController {
         logger.info("Eliminando caja con ID {}", id);
 
         try {
-            // Una caja con etiqueta asociada no se puede eliminar.
             if (etiquetaProductoRepository.existsByCajaId(id)) {
                 logger.warn("No se puede eliminar la caja con ID {}: tiene etiqueta.", id);
 
@@ -293,7 +247,6 @@ public class CajaController {
             logger.info("Caja con ID {} eliminada con éxito.", id);
 
         } catch (DataIntegrityViolationException e) {
-            // La clave ajena de etiquetas_producto impide borrar una caja con etiqueta
             logger.warn("No se puede eliminar la caja con ID {}: tiene etiqueta.", id);
 
             redirectAttributes.addFlashAttribute("errorMessage",
@@ -311,33 +264,12 @@ public class CajaController {
         return "redirect:/cajas";
     }
 
-    /**
-     * Comprueba que se haya seleccionado una estantería en el desplegable.
-     * Si no se ha seleccionado ninguna, añade un error de validación
-     * al campo correspondiente.
-     *
-     * @param caja caja cuyos datos se quieren comprobar
-     * @param result resultado donde se registra el error de validación
-     */
     private void checkEstanteriaSelected(Caja caja, BindingResult result) {
         if (caja.getEstanteria() == null || caja.getEstanteria().getId() == null) {
             result.rejectValue("estanteria.id", "msg.caja.estanteria.notNull");
         }
     }
 
-    /**
-     * Carga la lista de estanterías y la añade al modelo para mostrar
-     * el formulario de creación o edición de una caja.
-     * Si se produce un error al obtener las estanterías, realiza
-     * una redirección a la lista de cajas mostrando un mensaje.
-     *
-     * @param model modelo utilizado para enviar las estanterías a la vista
-     * @param redirectAttributes atributos utilizados para enviar mensajes
-     *                           durante las redirecciones
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista del formulario o redirección a la lista
-     *         de cajas si se produce un error
-     */
     private String loadEstanteriasAndShowForm(Model model,
                                               RedirectAttributes redirectAttributes,
                                               Locale locale) {
