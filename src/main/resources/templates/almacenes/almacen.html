@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <!-- Carga la cabecera común y establece el título de la página. -->
 <head th:replace="fragments/head :: head (#{msg.almacen.list.title})"></head>
@@ -28,7 +28,7 @@
             <th th:text="#{msg.almacen.table.id}">ID</th>
             <th th:text="#{msg.almacen.table.ciudad}">Ciudad</th>
             <th th:text="#{msg.almacen.table.licencia}">Licencia</th>
-            <th th:text="#{msg.almacen.table.actions}">Acciones</th>
+            <th sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:text="#{msg.almacen.table.actions}">Acciones</th>
         </tr>
         </thead>
 
@@ -42,14 +42,15 @@
             <!-- Muestra la fecha de matriculación de la licencia o un texto si no tiene. -->
             <td th:text="${almacen.licenciaAlmacen != null} ? ${almacen.licenciaAlmacen.diaMatriculacion} : #{msg.almacen.noLicencia}"></td>
 
-            <td>
+            <td sec:authorize="hasAnyRole('MANAGER', 'ADMIN')">
                 <!-- Enlace para acceder al formulario de edición del almacén seleccionado. -->
                 <a th:href="@{/almacenes/edit(id=${almacen.id})}"
+                   sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"
                    class="btn btn-primary btn-sm"
                    th:text="#{msg.almacen.button.edit}">Editar</a>
 
                 <!-- Formulario para eliminar el almacén mediante una petición POST. -->
-                <form th:action="@{/almacenes/delete}" method="post" class="d-inline">
+                <form sec:authorize="hasRole('ADMIN')" th:action="@{/almacenes/delete}" method="post" class="d-inline">
 
                     <!-- Campo oculto que envía el ID del almacén que se quiere eliminar. -->
                     <input type="hidden" name="id" th:value="${almacen.id}"/>
@@ -66,7 +67,7 @@
     </table>
 
     <!-- Enlace para abrir el formulario de creación de un nuevo almacén. -->
-    <a th:href="@{/almacenes/new}" class="btn btn-success mt-3"
+    <a sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:href="@{/almacenes/new}" class="btn btn-success mt-3"
        th:text="#{msg.almacen.button.add}">Añadir almacén</a>
 
     <!-- Enlace para volver a la página principal de la aplicación. -->
