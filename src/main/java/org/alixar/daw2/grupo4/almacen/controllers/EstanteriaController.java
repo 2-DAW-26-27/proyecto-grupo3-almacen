@@ -5,32 +5,30 @@ import org.alixar.daw2.grupo4.almacen.entities.Estanteria;
 import org.alixar.daw2.grupo4.almacen.entities.Pasillo;
 import org.alixar.daw2.grupo4.almacen.repositories.EstanteriaRepository;
 import org.alixar.daw2.grupo4.almacen.repositories.PasilloRepository;
+import org.alixar.daw2.grupo4.almacen.specifications.EstanteriaSpecifications;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-/**
- * Controlador encargado de gestionar las operaciones relacionadas
- * con las estanterías del almacén.
- * Permite listar, crear, editar y eliminar estanterías, además de
- * gestionar las validaciones y los posibles errores.
- */
 @Controller
 @RequestMapping("/estanterias")
 public class EstanteriaController {
-
 
     private static final Logger logger =
             LoggerFactory.getLogger(EstanteriaController.class);
@@ -44,55 +42,54 @@ public class EstanteriaController {
     @Autowired
     private MessageSource messageSource;
 
-    /**
-     * Muestra la lista de todas las estanterías registradas.
-     * Obtiene los datos de la base de datos y los envía a la vista.
-     * Si se produce un error, muestra un mensaje de error.
-     *
-     * @param model modelo utilizado para enviar los datos a la vista
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista que muestra la lista de estanterías
-     */
     @GetMapping
-    public String listEstanterias(Model model, Locale locale) {
-        logger.info("Solicitando la lista de estanterías...");
+    public String listEstanterias(
+            @RequestParam(required = false) String material,
+            @RequestParam(required = false) Boolean lleno,
+            @RequestParam(required = false) Long pasilloId,
+            @RequestParam(defaultValue = "id") String sortField,
+            @RequestParam(defaultValue = "asc") String sortDir,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Model model, Locale locale) {
+        logger.info("Listando estanterías: material={}, lleno={}, pasilloId={}, sort={} {}, page={}",
+                material, lleno, pasilloId, sortField, sortDir, page);
 
-        List<Estanteria> listEstanterias = null;
+        Page<Estanteria> pageEstanterias = null;
 
         try {
-            listEstanterias = estanteriaRepository.findAll();
-            logger.info("Se han cargado {} estanterías.", listEstanterias.size());
+            Sort sort = Sort.by(Sort.Direction.fromString(sortDir), sortField);
+            Pageable pageable = PageRequest.of(page, size, sort);
+
+            Specification<Estanteria> spec = EstanteriaSpecifications.hasMaterial(material)
+                    .and(EstanteriaSpecifications.isLleno(lleno))
+                    .and(EstanteriaSpecifications.hasPasillo(pasilloId));
+
+            pageEstanterias = estanteriaRepository.findAll(spec, pageable);
+            model.addAttribute("listPasillos", pasilloRepository.findAll());
         } catch (DataAccessException e) {
             logger.error("Error al listar las estanterías: {}", e.getMessage());
-
             model.addAttribute("errorMessage",
                     messageSource.getMessage(
                             "msg.estanteria-controller.list.error", null, locale));
         }
 
-        model.addAttribute("listEstanterias", listEstanterias);
+        model.addAttribute("pageEstanterias", pageEstanterias);
+        model.addAttribute("material", material);
+        model.addAttribute("lleno", lleno);
+        model.addAttribute("pasilloId", pasilloId);
+        model.addAttribute("sortField", sortField);
+        model.addAttribute("sortDir", sortDir);
 
         return "estanterias/estanteria";
     }
 
-    /**
-     * Muestra el formulario para crear una nueva estantería.
-     * Inicializa un objeto Estanteria y un pasillo vacío para
-     * poder seleccionar uno en el formulario.
-     *
-     * @param model modelo utilizado para enviar los datos a la vista
-     * @param redirectAttributes atributos utilizados para enviar mensajes
-     *                           durante las redirecciones
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista del formulario de estanterías
-     */
     @GetMapping("/new")
     public String showNewForm(Model model, RedirectAttributes redirectAttributes,
                               Locale locale) {
         logger.info("Mostrando formulario para nueva estantería.");
 
         Estanteria estanteria = new Estanteria();
-        // Pasillo vacío para que el formulario pueda enlazar pasillo.id.
         estanteria.setPasillo(new Pasillo());
 
         model.addAttribute("estanteria", estanteria);
@@ -100,19 +97,6 @@ public class EstanteriaController {
         return loadPasillosAndShowForm(model, redirectAttributes, locale);
     }
 
-    /**
-     * Muestra el formulario para editar una estantería existente.
-     * Busca la estantería mediante su identificador y comprueba
-     * que exista antes de mostrar el formulario.
-     *
-     * @param id identificador de la estantería que se quiere editar
-     * @param model modelo utilizado para enviar los datos a la vista
-     * @param redirectAttributes atributos utilizados para enviar mensajes
-     *                           durante las redirecciones
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista del formulario o redirección a la lista
-     *         de estanterías si se produce algún error
-     */
     @GetMapping("/edit")
     public String showEditForm(@RequestParam("id") Long id, Model model,
                                RedirectAttributes redirectAttributes,
@@ -135,7 +119,8 @@ public class EstanteriaController {
             model.addAttribute("estanteria", estanteria.get());
 
         } catch (DataAccessException e) {
-            logger.error("Error al obtener la estantería con ID {}: {}", id, e.getMessage());
+            logger.error("Error al obtener la estantería con ID {}: {}",
+                    id, e.getMessage());
 
             redirectAttributes.addFlashAttribute("errorMessage",
                     messageSource.getMessage(
@@ -147,20 +132,6 @@ public class EstanteriaController {
         return loadPasillosAndShowForm(model, redirectAttributes, locale);
     }
 
-    /**
-     * Recibe los datos del formulario para insertar una nueva estantería.
-     * Comprueba que los datos sean válidos y que se haya seleccionado
-     * un pasillo antes de guardar la estantería en la base de datos.
-     *
-     * @param estanteria objeto con los datos de la estantería recibidos del formulario
-     * @param result resultado de las validaciones del formulario
-     * @param model modelo utilizado para enviar los datos a la vista
-     * @param redirectAttributes atributos utilizados para enviar mensajes
-     *                           durante las redirecciones
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista del formulario si hay errores o redirección
-     *         a la lista de estanterías
-     */
     @PostMapping("/insert")
     public String insertEstanteria(@Valid @ModelAttribute("estanteria") Estanteria estanteria,
                                    BindingResult result, Model model,
@@ -190,20 +161,6 @@ public class EstanteriaController {
         return "redirect:/estanterias";
     }
 
-    /**
-     * Recibe los datos del formulario para actualizar una estantería existente.
-     * Comprueba que los datos sean válidos y que se haya seleccionado
-     * un pasillo antes de guardar los cambios en la base de datos.
-     *
-     * @param estanteria objeto con los datos actualizados de la estantería
-     * @param result resultado de las validaciones del formulario
-     * @param model modelo utilizado para enviar los datos a la vista
-     * @param redirectAttributes atributos utilizados para enviar mensajes
-     *                           durante las redirecciones
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista del formulario si hay errores o redirección
-     *         a la lista de estanterías
-     */
     @PostMapping("/update")
     public String updateEstanteria(@Valid @ModelAttribute("estanteria") Estanteria estanteria,
                                    BindingResult result, Model model,
@@ -234,17 +191,6 @@ public class EstanteriaController {
         return "redirect:/estanterias";
     }
 
-    /**
-     * Elimina una estantería mediante su identificador.
-     * Si la estantería tiene cajas asociadas, la base de datos
-     * impide su eliminación y se muestra el mensaje correspondiente.
-     *
-     * @param id identificador de la estantería que se quiere eliminar
-     * @param redirectAttributes atributos utilizados para enviar mensajes
-     *                           durante las redirecciones
-     * @param locale configuración regional para obtener los mensajes
-     * @return redirección a la lista de estanterías
-     */
     @PostMapping("/delete")
     public String deleteEstanteria(@RequestParam("id") Long id,
                                    RedirectAttributes redirectAttributes,
@@ -257,7 +203,6 @@ public class EstanteriaController {
             logger.info("Estantería con ID {} eliminada con éxito.", id);
 
         } catch (DataIntegrityViolationException e) {
-            // La clave ajena de cajas impide borrar una estantería con cajas
             logger.warn("No se puede eliminar la estantería con ID {}: tiene cajas.", id);
 
             redirectAttributes.addFlashAttribute("errorMessage",
@@ -265,7 +210,8 @@ public class EstanteriaController {
                             "msg.estanteria-controller.delete.hasCajas", null, locale));
 
         } catch (DataAccessException e) {
-            logger.error("Error al eliminar la estantería con ID {}: {}", id, e.getMessage());
+            logger.error("Error al eliminar la estantería con ID {}: {}",
+                    id, e.getMessage());
 
             redirectAttributes.addFlashAttribute("errorMessage",
                     messageSource.getMessage(
@@ -275,33 +221,12 @@ public class EstanteriaController {
         return "redirect:/estanterias";
     }
 
-    /**
-     * Comprueba que se haya seleccionado un pasillo en el desplegable.
-     * Si no se ha seleccionado ninguno, añade un error de validación
-     * al campo correspondiente.
-     *
-     * @param estanteria estantería cuyos datos se quieren comprobar
-     * @param result resultado donde se registra el error de validación
-     */
     private void checkPasilloSelected(Estanteria estanteria, BindingResult result) {
         if (estanteria.getPasillo() == null || estanteria.getPasillo().getId() == null) {
             result.rejectValue("pasillo.id", "msg.estanteria.pasillo.notNull");
         }
     }
 
-    /**
-     * Carga la lista de pasillos y la añade al modelo para mostrar
-     * el formulario de creación o edición de una estantería.
-     * Si se produce un error al obtener los pasillos, realiza
-     * una redirección a la lista de estanterías mostrando un mensaje.
-     *
-     * @param model modelo utilizado para enviar los pasillos a la vista
-     * @param redirectAttributes atributos utilizados para enviar mensajes
-     *                           durante las redirecciones
-     * @param locale configuración regional para obtener los mensajes
-     * @return nombre de la vista del formulario o redirección a la lista
-     *         de estanterías si se produce un error
-     */
     private String loadPasillosAndShowForm(Model model,
                                            RedirectAttributes redirectAttributes,
                                            Locale locale) {
@@ -320,6 +245,4 @@ public class EstanteriaController {
             return "redirect:/estanterias";
         }
     }
-
-
 }
