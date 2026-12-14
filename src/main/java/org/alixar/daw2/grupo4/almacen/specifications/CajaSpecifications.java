@@ -1,4 +1,4 @@
-package org.alixar.daw2.grupo4.almacen.repositories;
+package org.alixar.daw2.grupo4.almacen.specifications;
 
 import org.alixar.daw2.grupo4.almacen.entities.Caja;
 import org.springframework.data.jpa.domain.Specification;
