@@ -70,8 +70,8 @@ public class User {
     private String lastName;
 
     // Campo que almacena la ruta de la imagen del perfil del usuario en disco.
-    @Size(max = 255, message = "{msg.user.image.size}")
-    @Column(name = "image", length = 255)
+    @Size(max = 500, message = "{msg.user.image.size}")
+    @Column(name = "image", length = 500)
     private String image;
 
     // Fecha de creación del registro.
