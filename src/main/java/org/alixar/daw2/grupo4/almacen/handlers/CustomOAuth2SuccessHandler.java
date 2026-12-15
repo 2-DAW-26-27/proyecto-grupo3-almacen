@@ -3,6 +3,8 @@ package org.alixar.daw2.grupo4.almacen.handlers;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.alixar.daw2.grupo4.almacen.controllers.AccountController;
+import org.alixar.daw2.grupo4.almacen.controllers.RegistrationController;
 import org.alixar.daw2.grupo4.almacen.entities.User;
 import org.alixar.daw2.grupo4.almacen.oauth2.OAuth2UserInfo;
 import org.alixar.daw2.grupo4.almacen.oauth2.OAuth2UserInfoFactory;
