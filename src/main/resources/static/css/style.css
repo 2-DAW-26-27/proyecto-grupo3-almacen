@@ -17,5 +17,12 @@ main {
     text-align: center;
 }
 .btn-twitch {
-    background-color: #9146FF; color: #fff;
+    background-color: #9146FF;
+    border-color: #9146FF;
+    color: #ffffff;
+}
+.btn-twitch:hover {
+    background-color: #772ce8;
+    border-color: #772ce8;
+    color: #ffffff;
 }

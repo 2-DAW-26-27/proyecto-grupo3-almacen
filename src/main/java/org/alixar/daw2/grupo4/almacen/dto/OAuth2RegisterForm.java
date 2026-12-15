@@ -10,11 +10,11 @@ import lombok.Setter;
 @Getter
 @Setter
 public class OAuth2RegisterForm {
-    @NotBlank(message = "El nombre de usuario es obligatorio")
-    @Size(min = 3, max = 30, message = "Debe tener entre 3 y 30 caracteres")
-    @Pattern(regexp = "^[a-zA-Z0-9._-]+$", message = "Solo letras, números, puntos, guiones y guiones bajos")
+    @NotBlank(message = "{msg.oauth2.username.notBlank}")
+    @Size(min = 3, max = 30, message = "{msg.oauth2.username.size}")
+    @Pattern(regexp = "^[a-zA-Z0-9._-]+$", message = "{msg.oauth2.username.pattern}")
     private String username;
 
-    @Email(message = "Formato de email inválido")
+    @Email(message = "{msg.oauth2.email.invalid}")
     private String email;
 }
