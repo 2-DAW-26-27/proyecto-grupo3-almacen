@@ -1,10 +1,7 @@
 package org.alixar.daw2.grupo4.almacen.entities;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
@@ -25,6 +22,7 @@ import java.time.LocalDateTime;
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 @Table(name = "user_identities", uniqueConstraints = @UniqueConstraint(columnNames = {"provider", "provider_user_id"}))
 public class UserIdentity {
     @Id

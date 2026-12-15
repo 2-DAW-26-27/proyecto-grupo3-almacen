@@ -6,6 +6,7 @@ public record PendingOAuth2Registration(
         String provider,
         String providerUserId,
         String providerUsername,
+        String name,
         String email,
         boolean emailVerified,
         String avatarUrl
@@ -15,6 +16,7 @@ public record PendingOAuth2Registration(
                 info.getProvider(),
                 info.getId(),
                 info.getUsername(),
+                info.getName(),
                 info.getEmail(),
                 info.isEmailVerified(),
                 info.getAvatarUrl()

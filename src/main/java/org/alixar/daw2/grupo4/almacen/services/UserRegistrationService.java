@@ -1,0 +1,101 @@
+package org.alixar.daw2.grupo4.almacen.services;
+
+import org.alixar.daw2.grupo4.almacen.entities.Role;
+import org.alixar.daw2.grupo4.almacen.entities.User;
+import org.alixar.daw2.grupo4.almacen.entities.UserIdentity;
+import org.alixar.daw2.grupo4.almacen.oauth2.PendingOAuth2Registration;
+import org.alixar.daw2.grupo4.almacen.repositories.RoleRepository;
+import org.alixar.daw2.grupo4.almacen.repositories.UserIdentityRepository;
+import org.alixar.daw2.grupo4.almacen.repositories.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.Set;
+
+@Service
+public class UserRegistrationService {
+    private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
+    private final UserIdentityRepository identityRepository;
+
+    public UserRegistrationService(UserRepository userRepository, RoleRepository roleRepository,
+                                   UserIdentityRepository identityRepository) {
+        this.userRepository = userRepository;
+        this.roleRepository = roleRepository;
+        this.identityRepository = identityRepository;
+    }
+
+    public String suggestUsername(PendingOAuth2Registration pending) {
+        String base = pending.providerUsername();
+        if (base == null || base.isBlank()) base = pending.email();
+        if (base != null && base.contains("@")) base = base.substring(0, base.indexOf('@'));
+        if (base == null || base.isBlank()) base = "usuario";
+
+        base = base.replaceAll("[^a-zA-Z0-9._-]", "").toLowerCase();
+        if (base.isBlank()) base = "usuario";
+
+        String candidate = base;
+        int counter = 1;
+        while (userRepository.existsByUsername(candidate)) {
+            candidate = base + counter++;
+        }
+        return candidate;
+    }
+
+    @Transactional
+    public User registerOAuth2User(String username, String email, PendingOAuth2Registration pending) {
+        if (userRepository.existsByUsername(username)) {
+            throw new IllegalArgumentException("El nombre de usuario ya está en uso.");
+        }
+        String finalEmail = pending.emailVerified() ? pending.email() : email;
+        if (finalEmail != null && !finalEmail.isBlank() && userRepository.findByEmail(finalEmail).isPresent()) {
+            throw new IllegalArgumentException("El email ya está registrado.");
+        }
+
+        Role userRole = roleRepository.findByName("ROLE_USER")
+                .orElseThrow(() -> new IllegalStateException("Rol ROLE_USER no encontrado"));
+
+        // Separar nombre y apellido si el proveedor devuelve nombre completo (ej: "Juan Pérez")
+        String rawName = (pending.name() != null && !pending.name().isBlank())
+                ? pending.name().trim()
+                : username;
+
+        String firstName = rawName;
+        String lastName = "";
+        int spaceIdx = rawName.indexOf(' ');
+        if (spaceIdx > 0) {
+            firstName = rawName.substring(0, spaceIdx);
+            lastName = rawName.substring(spaceIdx + 1).trim();
+        }
+
+        // Recortar a 50 caracteres por si el nombre del proveedor es muy largo
+        if (firstName.length() > 50) firstName = firstName.substring(0, 50);
+        if (lastName.length() > 50) lastName = lastName.substring(0, 50);
+
+        User user = new User();
+        user.setUsername(username);
+        user.setEmail(finalEmail != null && finalEmail.isBlank() ? null : finalEmail);
+        user.setPassword(null);
+        user.setEnabled(true);
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        user.setImage(pending.avatarUrl()); // Guarda la foto de perfil de Facebook/Twitch
+        user.setRoles(Set.of(userRole));
+        user = userRepository.save(user);
+
+        UserIdentity identity = UserIdentity.builder()
+                .user(user)
+                .provider(pending.provider())
+                .providerUserId(pending.providerUserId())
+                .providerUsername(pending.providerUsername())
+                .email(pending.email())
+                .avatarUrl(pending.avatarUrl())
+                .linkedAt(LocalDateTime.now())
+                .lastLoginAt(LocalDateTime.now())
+                .build();
+        identityRepository.save(identity);
+
+        return user;
+    }
+}
