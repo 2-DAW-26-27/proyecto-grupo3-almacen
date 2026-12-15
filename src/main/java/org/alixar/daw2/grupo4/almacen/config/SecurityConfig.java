@@ -1,5 +1,7 @@
 package org.alixar.daw2.grupo4.almacen.config;
 
+import org.alixar.daw2.grupo4.almacen.handlers.CustomOAuth2FailureHandler;
+import org.alixar.daw2.grupo4.almacen.handlers.CustomOAuth2SuccessHandler;
 import org.alixar.daw2.grupo4.almacen.services.CustomUserDetailsService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,16 +31,18 @@ public class SecurityConfig {
     @Autowired
     private CustomUserDetailsService userDetailsService;
 
+    @Autowired
+    private CustomOAuth2SuccessHandler customOAuth2SuccessHandler;
+
+    @Autowired
+    private CustomOAuth2FailureHandler customOAuth2FailureHandler;
+
     /**
-     * Configura el filtro de seguridad para las solicitudes HTTP, especificando
-     las
-     * rutas permitidas y los roles necesarios para acceder a diferentes
-     endpoints.
+     * Configura el filtro de seguridad para las solicitudes HTTP, especificando las
+     * rutas permitidas y los roles necesarios para acceder a diferentes endpoints.
      *
-     * @param http instancia de {@link HttpSecurity} para configurar la
-    seguridad.
-     * @return una instancia de {@link SecurityFilterChain} que contiene la
-    configuración de seguridad.
+     * @param http instancia de {@link HttpSecurity} para configurar la seguridad.
+     * @return una instancia de {@link SecurityFilterChain} que contiene la configuración de seguridad.
      * @throws Exception si ocurre un error en la configuración de seguridad.
      */
     @Bean
@@ -48,7 +52,7 @@ public class SecurityConfig {
         http.authorizeHttpRequests(auth -> {
                     logger.debug("Configurando autorización de solicitudes HTTP");
                     auth
-                            .requestMatchers("/", "/error").permitAll() // Acceso anónimo
+                            .requestMatchers("/", "/login", "/register", "/register/**", "/css/**", "/img/**", "/error").permitAll() // Acceso anónimo
                             .requestMatchers("/*/delete").hasRole("ADMIN")// Solo ADMIN
                             .requestMatchers("/*/new", "/*/edit", "/*/insert", "/*/update", "/almacenes", "/licencias") .hasAnyRole("MANAGER", "ADMIN") //ADMIN y MANAGER
                             .requestMatchers("/pasillos", "/estanterias", "/cajas", "/etiquetas", "/uploads/**").authenticated()// Cualquiera registrado
@@ -61,7 +65,15 @@ public class SecurityConfig {
                             .defaultSuccessUrl("/")     // Redirige al inicio después del login
                             .permitAll();               // Permite acceso a la página de login a todos los usuarios
                 })
-
+                .oauth2Login(oauth2 -> oauth2
+                        .loginPage("/login") // Página personalizada de login para OAuth2
+                        .successHandler(customOAuth2SuccessHandler) // Maneja el éxito de la autenticación OAuth2
+                        .failureHandler(customOAuth2FailureHandler) // Maneja el fallo de la autenticación OAuth2
+                )
+                .logout(logout -> logout
+                        .logoutSuccessUrl("/login?logout") // Redirige al login después del logout
+                        .permitAll()
+                )
                 .sessionManagement(session -> {
                     logger.debug("Configurando política de gestión de sesiones");
                     session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED); // Usa sesiones cuando sea necesario
