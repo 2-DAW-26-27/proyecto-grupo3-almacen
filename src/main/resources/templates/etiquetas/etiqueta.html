@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head th:replace="fragments/head :: head (#{msg.etiqueta.list.title})"></head>
 
@@ -19,21 +20,46 @@
         <p th:text="${errorMessage}"></p>
     </div>
 
+    <!-- Formulario de búsqueda (GET): el filtro se mantiene en la URL. -->
+    <form th:action="@{/etiquetas}" method="get" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="text" name="codigoBarras" th:value="${codigoBarras}" class="form-control"/>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary" th:text="#{msg.filter.search}">Buscar</button>
+        </div>
+    </form>
+
     <!-- Tabla que muestra las etiquetas registradas. -->
     <table class="table table-bordered mt-3">
         <thead>
         <tr>
             <!-- Columnas de la tabla con textos traducibles. -->
-            <th th:text="#{msg.etiqueta.table.id}">ID</th>
-            <th th:text="#{msg.etiqueta.table.codigoBarras}">Código de barras</th>
-            <th th:text="#{msg.etiqueta.table.caja}">Caja</th>
-            <th sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:text="#{msg.etiqueta.table.actions}">Acciones</th>
+            <th>
+                <a th:href="@{/etiquetas(codigoBarras=${codigoBarras},
+                         sortField='id',
+                         sortDir=${sortField == 'id' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.etiqueta.table.id}">ID</a>
+            </th>
+            <th>
+                <a th:href="@{/etiquetas(codigoBarras=${codigoBarras},
+                         sortField='codigoBarras',
+                         sortDir=${sortField == 'codigoBarras' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.etiqueta.table.codigoBarras}">Código de barras</a>
+            </th>
+            <th>
+                <a th:href="@{/etiquetas(codigoBarras=${codigoBarras},
+                         sortField='caja.id',
+                         sortDir=${sortField == 'caja.id' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.etiqueta.table.caja}">Caja</a>
+            </th>
+            <th th:text="#{msg.etiqueta.table.actions}">Acciones</th>
         </tr>
         </thead>
 
         <tbody>
         <!-- Recorre la lista de etiquetas recibida desde el controlador. -->
-        <tr th:each="etiqueta : ${listEtiquetas}">
+        <tr th:each="etiqueta : ${pageEtiquetas.content}">
             <!-- Muestra los datos de cada etiqueta. -->
             <td th:text="${etiqueta.id}"></td>
             <td th:text="${etiqueta.codigoBarras}"></td>
@@ -41,10 +67,10 @@
             <!-- Muestra el ID y el contenido de la caja a la que pertenece la etiqueta. -->
             <td th:text="${etiqueta.caja.id + ' - ' + etiqueta.caja.contenido}"></td>
 
-            <td sec:authorize="hasAnyRole('MANAGER', 'ADMIN')">
+            <td>
                 <!-- Enlace para editar la etiqueta seleccionada, enviando su ID. -->
-                <a th:href="@{/etiquetas/edit(id=${etiqueta.id})}"
-                   sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"
+                <a sec:authorize="hasAnyRole('MANAGER','ADMIN')"
+                   th:href="@{/etiquetas/edit(id=${etiqueta.id})}"
                    class="btn btn-primary btn-sm"
                    th:text="#{msg.etiqueta.button.edit}">Editar</a>
 
@@ -63,8 +89,18 @@
         </tbody>
     </table>
 
+    <!-- Paginación: los enlaces arrastran el filtro y el orden actuales. -->
+    <nav th:if="${pageEtiquetas.totalPages > 1}">
+        <a th:each="i : ${#numbers.sequence(0, pageEtiquetas.totalPages - 1)}"
+           th:href="@{/etiquetas(page=${i}, size=${pageEtiquetas.size},
+                    codigoBarras=${codigoBarras},
+                    sortField=${sortField}, sortDir=${sortDir})}"
+           th:text="${i + 1}"
+           th:classappend="${i == pageEtiquetas.number} ? 'active'"></a>
+    </nav>
+
     <!-- Enlace para acceder al formulario de creación de una etiqueta. -->
-    <a sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:href="@{/etiquetas/new}" class="btn btn-success mt-3"
+    <a sec:authorize="hasAnyRole('MANAGER','ADMIN')" th:href="@{/etiquetas/new}" class="btn btn-success mt-3"
        th:text="#{msg.etiqueta.button.add}">Añadir etiqueta</a>
 
     <!-- Enlace para volver a la página principal de la aplicación. -->

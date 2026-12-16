@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head th:replace="fragments/head :: head (#{msg.estanteria.list.title})"></head>
 
@@ -19,22 +20,66 @@
         <p th:text="${errorMessage}"></p>
     </div>
 
+    <!-- Formulario de búsqueda (GET): el filtro se mantiene en la URL. -->
+    <form th:action="@{/estanterias}" method="get" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="text" name="material" th:value="${material}" class="form-control"/>
+        </div>
+        <div class="col-auto">
+            <select name="lleno" class="form-select">
+                <option value="">--</option>
+                <option value="true" th:selected="${lleno == true}" th:text="#{msg.estanteria.yes}">Sí</option>
+                <option value="false" th:selected="${lleno == false}" th:text="#{msg.estanteria.no}">No</option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <select name="pasilloId" class="form-select">
+                <option value="">--</option>
+                <option th:each="e : ${listPasillos}" th:value="${e.id}" th:text="${e.numero}"
+                        th:selected="${e.id == pasilloId}"></option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary" th:text="#{msg.filter.search}">Buscar</button>
+        </div>
+    </form>
+
     <!-- Tabla que muestra las estanterías registradas. -->
     <table class="table table-bordered mt-3">
         <thead>
         <tr>
             <!-- Columnas de la tabla con textos traducibles. -->
-            <th th:text="#{msg.estanteria.table.id}">ID</th>
-            <th th:text="#{msg.estanteria.table.material}">Material</th>
-            <th th:text="#{msg.estanteria.table.lleno}">Llena</th>
-            <th th:text="#{msg.estanteria.table.pasillo}">Pasillo</th>
-            <th sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:text="#{msg.estanteria.table.actions}">Acciones</th>
+            <th>
+                <a th:href="@{/estanterias(material=${material}, lleno=${lleno}, pasilloId=${pasilloId},
+                         sortField='id',
+                         sortDir=${sortField == 'id' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.estanteria.table.id}">ID</a>
+            </th>
+            <th>
+                <a th:href="@{/estanterias(material=${material}, lleno=${lleno}, pasilloId=${pasilloId},
+                         sortField='material',
+                         sortDir=${sortField == 'material' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.estanteria.table.material}">Material</a>
+            </th>
+            <th>
+                <a th:href="@{/estanterias(material=${material}, lleno=${lleno}, pasilloId=${pasilloId},
+                         sortField='lleno',
+                         sortDir=${sortField == 'lleno' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.estanteria.table.lleno}">Llena</a>
+            </th>
+            <th>
+                <a th:href="@{/estanterias(material=${material}, lleno=${lleno}, pasilloId=${pasilloId},
+                         sortField='pasillo.numero',
+                         sortDir=${sortField == 'pasillo.numero' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.estanteria.table.pasillo}">Pasillo</a>
+            </th>
+            <th th:text="#{msg.estanteria.table.actions}">Acciones</th>
         </tr>
         </thead>
 
         <tbody>
         <!-- Recorre la lista de estanterías recibida desde el controlador. -->
-        <tr th:each="estanteria : ${listEstanterias}">
+        <tr th:each="estanteria : ${pageEstanterias.content}">
             <!-- Muestra los datos de cada estantería. -->
             <td th:text="${estanteria.id}"></td>
             <td th:text="${estanteria.material}"></td>
@@ -45,10 +90,10 @@
             <!-- Muestra el número del pasillo al que pertenece la estantería. -->
             <td th:text="${estanteria.pasillo.numero}"></td>
 
-            <td sec:authorize="hasAnyRole('MANAGER', 'ADMIN')">
+            <td>
                 <!-- Enlace para editar la estantería seleccionada, enviando su ID. -->
-                <a th:href="@{/estanterias/edit(id=${estanteria.id})}"
-                   sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"
+                <a sec:authorize="hasAnyRole('MANAGER','ADMIN')"
+                   th:href="@{/estanterias/edit(id=${estanteria.id})}"
                    class="btn btn-primary btn-sm"
                    th:text="#{msg.estanteria.button.edit}">Editar</a>
 
@@ -67,8 +112,18 @@
         </tbody>
     </table>
 
+    <!-- Paginación: los enlaces arrastran el filtro y el orden actuales. -->
+    <nav th:if="${pageEstanterias.totalPages > 1}">
+        <a th:each="i : ${#numbers.sequence(0, pageEstanterias.totalPages - 1)}"
+           th:href="@{/estanterias(page=${i}, size=${pageEstanterias.size},
+                    material=${material}, lleno=${lleno}, pasilloId=${pasilloId},
+                    sortField=${sortField}, sortDir=${sortDir})}"
+           th:text="${i + 1}"
+           th:classappend="${i == pageEstanterias.number} ? 'active'"></a>
+    </nav>
+
     <!-- Enlace para acceder al formulario de creación de una estantería. -->
-    <a sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:href="@{/estanterias/new}" class="btn btn-success mt-3"
+    <a sec:authorize="hasAnyRole('MANAGER','ADMIN')" th:href="@{/estanterias/new}" class="btn btn-success mt-3"
        th:text="#{msg.estanteria.button.add}">Añadir estantería</a>
 
     <!-- Enlace para volver a la página principal de la aplicación. -->
