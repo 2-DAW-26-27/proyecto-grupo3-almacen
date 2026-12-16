@@ -10,7 +10,7 @@
 <header th:replace="fragments/header :: header"></header>
 
 <!-- Contenido principal de la página. -->
-<main class="container mt-5">
+<main class="container">
 
     <!-- Muestra un título diferente dependiendo de si se crea o edita un almacén. -->
     <h1 th:text="${almacen.id == null} ? #{msg.almacen.form.add} : #{msg.almacen.form.edit}"></h1>

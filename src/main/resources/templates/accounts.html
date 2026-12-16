@@ -7,9 +7,9 @@
 <!-- Contenido principal con la gestión de cuentas vinculadas -->
 <main class="flex-shrink-0">
     <div class="container">
-        <div class="d-flex justify-content-between align-items-center mt-5 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
             <h1 th:text="#{accounts.title}"></h1>
-            <a th:href="@{/static}" class="btn btn-outline-secondary" th:text="#{accounts.backHome}"></a>
+            <a th:href="@{/}" class="btn btn-outline-secondary" th:text="#{accounts.backHome}"></a>
         </div>
         <!-- Mensajes de éxito o error al vincular/desvincular -->
         <div th:if="${message}" class="alert alert-success" role="alert" th:text="${message}"></div>

@@ -10,7 +10,7 @@
 <header th:replace="fragments/header :: header"></header>
 
 <!-- Contenido principal de la página. -->
-<main class="container mt-5">
+<main class="container">
 
     <!-- Muestra un título diferente dependiendo de si se crea o edita un pasillo. -->
     <h1 th:text="${pasillo.id == null} ? #{msg.pasillo.form.add} : #{msg.pasillo.form.edit}"></h1>
