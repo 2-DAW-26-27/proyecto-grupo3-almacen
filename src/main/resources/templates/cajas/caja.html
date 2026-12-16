@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head th:replace="fragments/head :: head (#{msg.caja.list.title})"></head>
 
@@ -19,17 +20,54 @@
         <p th:text="${errorMessage}"></p>
     </div>
 
+    <!-- Formulario de búsqueda (GET): el filtro se mantiene en la URL. -->
+    <form th:action="@{/cajas}" method="get" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="text" name="contenido" th:value="${contenido}" class="form-control"/>
+        </div>
+        <div class="col-auto">
+            <select name="estanteriaId" class="form-select">
+                <option value="">--</option>
+                <option th:each="e : ${listEstanterias}" th:value="${e.id}" th:text="${e.id + ' - ' + e.material}"
+                        th:selected="${e.id == estanteriaId}"></option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary" th:text="#{msg.filter.search}">Buscar</button>
+        </div>
+    </form>
+
     <!-- Tabla que muestra las cajas registradas. -->
     <table class="table table-bordered mt-3">
         <thead>
         <tr>
             <!-- Columnas de la tabla con textos traducibles. -->
-            <th th:text="#{msg.caja.table.id}">ID</th>
-            <th th:text="#{msg.caja.table.peso}">Peso (kg)</th>
-            <th th:text="#{msg.caja.table.contenido}">Contenido</th>
-            <th th:text="#{msg.caja.table.estanteria}">Estantería</th>
+            <th>
+                <a th:href="@{/cajas(contenido=${contenido}, estanteriaId=${estanteriaId},
+                         sortField='id',
+                         sortDir=${sortField == 'id' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.caja.table.id}">ID</a>
+            </th>
+            <th>
+                <a th:href="@{/cajas(contenido=${contenido}, estanteriaId=${estanteriaId},
+                         sortField='peso',
+                         sortDir=${sortField == 'peso' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.caja.table.peso}">Peso (kg)</a>
+            </th>
+            <th>
+                <a th:href="@{/cajas(contenido=${contenido}, estanteriaId=${estanteriaId},
+                         sortField='contenido',
+                         sortDir=${sortField == 'contenido' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.caja.table.contenido}">Contenido</a>
+            </th>
+            <th>
+                <a th:href="@{/cajas(contenido=${contenido}, estanteriaId=${estanteriaId},
+                         sortField='estanteria.material',
+                         sortDir=${sortField == 'estanteria.material' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.caja.table.estanteria}">Estantería</a>
+            </th>
             <th th:text="#{msg.caja.table.etiqueta}">Etiqueta</th>
-            <th sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:text="#{msg.caja.table.actions}">Acciones</th>
+            <th th:text="#{msg.caja.table.actions}">Acciones</th>
         </tr>
         </thead>
 
@@ -47,10 +85,10 @@
             <!-- Muestra el código de barras de la etiqueta o un texto si no tiene. -->
             <td th:text="${caja.etiquetaProducto != null} ? ${caja.etiquetaProducto.codigoBarras} : #{msg.caja.noEtiqueta}"></td>
 
-            <td sec:authorize="hasAnyRole('MANAGER', 'ADMIN')">
+            <td>
                 <!-- Enlace para editar la caja seleccionada, enviando su ID. -->
-                <a th:href="@{/cajas/edit(id=${caja.id})}"
-                   sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"
+                <a sec:authorize="hasAnyRole('MANAGER','ADMIN')"
+                   th:href="@{/cajas/edit(id=${caja.id})}"
                    class="btn btn-primary btn-sm"
                    th:text="#{msg.caja.button.edit}">Editar</a>
 
@@ -69,8 +107,18 @@
         </tbody>
     </table>
 
+    <!-- Paginación: los enlaces arrastran el filtro y el orden actuales. -->
+    <nav th:if="${pageCajas.totalPages > 1}">
+        <a th:each="i : ${#numbers.sequence(0, pageCajas.totalPages - 1)}"
+           th:href="@{/cajas(page=${i}, size=${pageCajas.size},
+                    contenido=${contenido}, estanteriaId=${estanteriaId},
+                    sortField=${sortField}, sortDir=${sortDir})}"
+           th:text="${i + 1}"
+           th:classappend="${i == pageCajas.number} ? 'active'"></a>
+    </nav>
+
     <!-- Enlace para acceder al formulario de creación de una caja. -->
-    <a sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:href="@{/cajas/new}" class="btn btn-success mt-3"
+    <a sec:authorize="hasAnyRole('MANAGER','ADMIN')" th:href="@{/cajas/new}" class="btn btn-success mt-3"
        th:text="#{msg.caja.button.add}">Añadir caja</a>
 
     <!-- Enlace para volver a la página principal de la aplicación. -->
