@@ -10,7 +10,7 @@
 <header th:replace="fragments/header :: header"></header>
 
 <!-- Contenido principal de la página. -->
-<main class="container mt-5">
+<main class="container">
 
     <!-- Muestra un título diferente dependiendo de si se crea o edita una estantería. -->
     <h1 th:text="${estanteria.id == null} ? #{msg.estanteria.form.add} : #{msg.estanteria.form.edit}"></h1>

@@ -10,7 +10,7 @@
 <header th:replace="fragments/header :: header"></header>
 
 <!-- Contenido principal de la página. -->
-<main class="container mt-5">
+<main class="container">
 
     <!-- Muestra un título diferente dependiendo de si se crea o edita una caja. -->
     <h1 th:text="${caja.id == null} ? #{msg.caja.form.add} : #{msg.caja.form.edit}"></h1>
