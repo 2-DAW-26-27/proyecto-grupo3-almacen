@@ -73,7 +73,7 @@
 
         <tbody>
         <!-- Recorre la lista de cajas recibida desde el controlador. -->
-        <tr th:each="caja : ${pageCajas.content}">
+        <tr th:each="caja : ${pageCajas}">
             <!-- Muestra los datos de cada caja. -->
             <td th:text="${caja.id}"></td>
             <td th:text="${caja.peso}"></td>
