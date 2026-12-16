@@ -34,7 +34,7 @@
 
         <tbody>
         <!-- Recorre la lista de pasillos recibida desde el controlador. -->
-        <tr th:each="pasillo : ${listPasillos}">
+        <tr th:each="pasillo : ${pagePasillos}">
             <!-- Muestra el identificador y el número de cada pasillo. -->
             <td th:text="${pasillo.id}"></td>
             <td th:text="${pasillo.numero}"></td>

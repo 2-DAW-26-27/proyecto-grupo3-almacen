@@ -33,7 +33,7 @@
 
         <tbody>
         <!-- Recorre la lista de etiquetas recibida desde el controlador. -->
-        <tr th:each="etiqueta : ${listEtiquetas}">
+        <tr th:each="etiqueta : ${pageEtiquetas}">
             <!-- Muestra los datos de cada etiqueta. -->
             <td th:text="${etiqueta.id}"></td>
             <td th:text="${etiqueta.codigoBarras}"></td>

@@ -34,7 +34,7 @@
 
         <tbody>
         <!-- Recorre la lista de estanterías recibida desde el controlador. -->
-        <tr th:each="estanteria : ${listEstanterias}">
+        <tr th:each="estanteria : ${pageEstanterias}">
             <!-- Muestra los datos de cada estantería. -->
             <td th:text="${estanteria.id}"></td>
             <td th:text="${estanteria.material}"></td>
