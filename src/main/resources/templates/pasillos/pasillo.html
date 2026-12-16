@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <!-- Carga la cabecera común y establece el título de la página. -->
 <head th:replace="fragments/head :: head (#{msg.pasillo.list.title})"></head>
@@ -20,21 +21,53 @@
         <p th:text="${errorMessage}"></p>
     </div>
 
+    <!-- Formulario de búsqueda (GET): el filtro se mantiene en la URL. -->
+    <form th:action="@{/pasillos}" method="get" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="number" name="numero" th:value="${numero}" class="form-control"/>
+        </div>
+        <div class="col-auto">
+            <select name="almacenId" class="form-select">
+                <option value="">--</option>
+                <option th:each="e : ${listAlmacenes}" th:value="${e.id}" th:text="${e.ciudad}"
+                        th:selected="${e.id == almacenId}"></option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary" th:text="#{msg.filter.search}">Buscar</button>
+        </div>
+    </form>
+
     <!-- Tabla que muestra los pasillos registrados. -->
     <table class="table table-bordered mt-3">
         <thead>
         <tr>
             <!-- Columnas que indican los datos que se muestran de cada pasillo. -->
-            <th th:text="#{msg.pasillo.table.id}">ID</th>
-            <th th:text="#{msg.pasillo.table.numero}">Número</th>
-            <th th:text="#{msg.pasillo.table.almacen}">Almacén</th>
-            <th sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:text="#{msg.pasillo.table.actions}">Acciones</th>
+            <th>
+                <a th:href="@{/pasillos(numero=${numero}, almacenId=${almacenId},
+                         sortField='id',
+                         sortDir=${sortField == 'id' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.pasillo.table.id}">ID</a>
+            </th>
+            <th>
+                <a th:href="@{/pasillos(numero=${numero}, almacenId=${almacenId},
+                         sortField='numero',
+                         sortDir=${sortField == 'numero' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.pasillo.table.numero}">Número</a>
+            </th>
+            <th>
+                <a th:href="@{/pasillos(numero=${numero}, almacenId=${almacenId},
+                         sortField='almacen.ciudad',
+                         sortDir=${sortField == 'almacen.ciudad' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.pasillo.table.almacen}">Almacén</a>
+            </th>
+            <th th:text="#{msg.pasillo.table.actions}">Acciones</th>
         </tr>
         </thead>
 
         <tbody>
         <!-- Recorre la lista de pasillos recibida desde el controlador. -->
-        <tr th:each="pasillo : ${listPasillos}">
+        <tr th:each="pasillo : ${pagePasillos.content}">
             <!-- Muestra el identificador y el número de cada pasillo. -->
             <td th:text="${pasillo.id}"></td>
             <td th:text="${pasillo.numero}"></td>
@@ -43,10 +76,10 @@
             <!-- Muestra el identificador del almacén al que pertenece el pasillo. -->
             <td th:text="${pasillo.almacen.id}"></td>
 
-            <td sec:authorize="hasAnyRole('MANAGER', 'ADMIN')">
+            <td>
                 <!-- Enlace para acceder al formulario de edición del pasillo seleccionado. -->
-                <a th:href="@{/pasillos/edit(id=${pasillo.id})}"
-                   sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"
+                <a sec:authorize="hasAnyRole('MANAGER','ADMIN')"
+                   th:href="@{/pasillos/edit(id=${pasillo.id})}"
                    class="btn btn-primary btn-sm"
                    th:text="#{msg.pasillo.button.edit}">Editar</a>
 
@@ -67,8 +100,18 @@
         </tbody>
     </table>
 
+    <!-- Paginación: los enlaces arrastran el filtro y el orden actuales. -->
+    <nav th:if="${pagePasillos.totalPages > 1}">
+        <a th:each="i : ${#numbers.sequence(0, pagePasillos.totalPages - 1)}"
+           th:href="@{/pasillos(page=${i}, size=${pagePasillos.size},
+                    numero=${numero}, almacenId=${almacenId},
+                    sortField=${sortField}, sortDir=${sortDir})}"
+           th:text="${i + 1}"
+           th:classappend="${i == pagePasillos.number} ? 'active'"></a>
+    </nav>
+
     <!-- Enlace para abrir el formulario de creación de un nuevo pasillo. -->
-    <a sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:href="@{/pasillos/new}" class="btn btn-success mt-3"
+    <a sec:authorize="hasAnyRole('MANAGER','ADMIN')" th:href="@{/pasillos/new}" class="btn btn-success mt-3"
        th:text="#{msg.pasillo.button.add}">Añadir pasillo</a>
 
     <!-- Enlace para volver a la página principal de la aplicación. -->
