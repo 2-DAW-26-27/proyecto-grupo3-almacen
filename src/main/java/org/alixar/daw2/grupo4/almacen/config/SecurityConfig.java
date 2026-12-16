@@ -12,10 +12,13 @@ import org.springframework.security.authentication.dao.DaoAuthenticationProvider
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.RequestCacheConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 
 /**
  * Configura la seguridad de la aplicación, definiendo autenticación y
@@ -65,15 +68,17 @@ public class SecurityConfig {
                             .defaultSuccessUrl("/")     // Redirige al inicio después del login
                             .permitAll();               // Permite acceso a la página de login a todos los usuarios
                 })
-                .oauth2Login(oauth2 -> oauth2
-                        .loginPage("/login") // Página personalizada de login para OAuth2
-                        .successHandler(customOAuth2SuccessHandler) // Maneja el éxito de la autenticación OAuth2
-                        .failureHandler(customOAuth2FailureHandler) // Maneja el fallo de la autenticación OAuth2
-                )
-                .logout(logout -> logout
-                        .logoutSuccessUrl("/login?logout") // Redirige al login después del logout
-                        .permitAll()
-                )
+                .oauth2Login(oauth2 -> {
+                    oauth2
+                            .loginPage("/login") // Página personalizada de login para OAuth2
+                            .successHandler(customOAuth2SuccessHandler) // Maneja el éxito de la autenticación OAuth2
+                            .failureHandler(customOAuth2FailureHandler); // Maneja el fallo de la autenticación OAuth2
+                })
+                .logout(logout -> {
+                    logout
+                            .logoutSuccessUrl("/login?logout") // Redirige al login después del logout
+                            .permitAll();
+                })
                 .sessionManagement(session -> {
                     logger.debug("Configurando política de gestión de sesiones");
                     session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED); // Usa sesiones cuando sea necesario

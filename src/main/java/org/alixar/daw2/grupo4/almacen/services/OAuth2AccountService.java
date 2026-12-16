@@ -38,7 +38,7 @@ public class OAuth2AccountService {
             identity.setAvatarUrl(info.getAvatarUrl());
             identity.setLastLoginAt(LocalDateTime.now());
             identityRepository.save(identity);
-            return Optional.of(identity.getUser());
+            return userRepository.findById(identity.getUser().getId());
         }
 
         if (info.isEmailVerified() && info.getEmail() != null && !info.getEmail().isBlank()) {
