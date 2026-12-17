@@ -20,7 +20,12 @@ public class TwitchUserInfo extends OAuth2UserInfo {
         return name != null ? String.valueOf(name) : getUsername();
     }
     @Override public String getAvatarUrl() {
-        Object pic = attributes.get("picture");
-        return pic != null ? String.valueOf(pic) : null;
+        for (String key : new String[]{"picture", "profile_image_url", "avatar_url"}) {
+            Object val = attributes.get(key);
+            if (val instanceof String str && !str.isBlank()) {
+                return str;
+            }
+        }
+        return null;
     }
 }

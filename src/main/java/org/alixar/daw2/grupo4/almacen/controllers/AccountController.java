@@ -12,6 +12,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 import java.util.Set;
@@ -65,7 +66,36 @@ public class AccountController {
         User user = userRepository.findByUsername(auth.getName()).orElseThrow();
         try {
             accountService.unlink(user.getId(), identityId);
+            List<UserIdentity> remaining = accountService.getUserIdentities(user.getId());
+            if (remaining.isEmpty()) {
+                session.removeAttribute("userAvatar");
+            } else {
+                String nextAvatar = remaining.stream()
+                        .map(UserIdentity::getAvatarUrl)
+                        .filter(url -> url != null && !url.isBlank())
+                        .findFirst()
+                        .orElse(null);
+                if (nextAvatar != null) {
+                    session.setAttribute("userAvatar", nextAvatar);
+                } else {
+                    session.removeAttribute("userAvatar");
+                }
+            }
             session.setAttribute("accountMessage", "Cuenta desvinculada correctamente.");
+        } catch (Exception e) {
+            session.setAttribute("accountError", e.getMessage());
+        }
+        return "redirect:/accounts";
+    }
+
+    @PostMapping("/accounts/password")
+    public String setPassword(@RequestParam String password,
+                              @RequestParam String confirmPassword,
+                              Authentication auth, HttpSession session) {
+        User user = userRepository.findByUsername(auth.getName()).orElseThrow();
+        try {
+            accountService.setLocalPassword(user.getId(), password, confirmPassword);
+            session.setAttribute("accountMessage", "Contraseña local establecida. Ya puedes entrar con usuario y contraseña o desvincular proveedores.");
         } catch (Exception e) {
             session.setAttribute("accountError", e.getMessage());
         }

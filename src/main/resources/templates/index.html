@@ -2,12 +2,12 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="fragments/head :: head (#{msg.home.title})"></head>
+<head th:replace="~{fragments/head :: head (#{msg.home.title})}"></head>
 
 <body class="d-flex flex-column h-100">
 
 <!-- Header -->
-<header th:replace="fragments/header :: header"></header>
+<header th:replace="~{fragments/header :: header}"></header>
 
 <!-- Contenido principal -->
 <main class="flex-shrink-0">
@@ -21,7 +21,7 @@
 </main>
 
 <!-- Footer -->
-<footer th:replace="fragments/footer :: footer"></footer>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
 
 </body>
 </html>

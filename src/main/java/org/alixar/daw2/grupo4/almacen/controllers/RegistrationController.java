@@ -64,6 +64,9 @@ public class RegistrationController {
             session.removeAttribute(PENDING_REGISTRATION);
             UserDetails userDetails = signInService.load(user.getUsername());
             signInService.signIn(userDetails, request, response);
+            if (user.getImage() != null && !user.getImage().isBlank()) {
+                request.getSession(true).setAttribute("userAvatar", user.getImage());
+            }
             return "redirect:/";
         } catch (IllegalArgumentException e) {
             model.addAttribute("pending", pending);

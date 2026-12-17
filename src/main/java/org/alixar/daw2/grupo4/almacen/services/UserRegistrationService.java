@@ -10,6 +10,7 @@ import org.alixar.daw2.grupo4.almacen.repositories.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.util.Set;
 
@@ -27,12 +28,29 @@ public class UserRegistrationService {
     }
 
     public String suggestUsername(PendingOAuth2Registration pending) {
-        String base = pending.providerUsername();
-        if (base == null || base.isBlank()) base = pending.email();
-        if (base != null && base.contains("@")) base = base.substring(0, base.indexOf('@'));
-        if (base == null || base.isBlank()) base = "usuario";
+        // Priorizar nombre real o username del proveedor antes que el email
+        String base = pending.name();
+        if (base == null || base.isBlank() || base.contains("@")) {
+            base = pending.providerUsername();
+        }
+        if (base == null || base.isBlank()) {
+            base = pending.email();
+        }
+        if (base != null && base.contains("@")) {
+            base = base.substring(0, base.indexOf('@'));
+        }
+        if (base == null || base.isBlank()) {
+            base = "usuario";
+        }
 
-        base = base.replaceAll("[^a-zA-Z0-9._-]", "").toLowerCase();
+        // Quitar tildes/diacríticos y pasar espacios a puntos
+        base = Normalizer.normalize(base, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .trim()
+                .replaceAll("\\s+", ".")
+                .replaceAll("[^a-zA-Z0-9._-]", "")
+                .toLowerCase();
+
         if (base.isBlank()) base = "usuario";
 
         String candidate = base;

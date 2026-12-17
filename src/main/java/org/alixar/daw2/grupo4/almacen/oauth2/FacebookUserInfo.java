@@ -8,8 +8,8 @@ public class FacebookUserInfo extends OAuth2UserInfo {
     @Override public String getProvider() { return "facebook"; }
     @Override public String getId() { return String.valueOf(attributes.get("id")); }
     @Override public String getUsername() {
-        String email = getEmail();
-        return email != null ? email : getName();
+        String name = getName();
+        return (name != null && !name.isBlank()) ? name : getEmail();
     }
     @Override public String getEmail() { return (String) attributes.get("email"); }
     @Override public boolean isEmailVerified() { return false; }
@@ -17,12 +17,16 @@ public class FacebookUserInfo extends OAuth2UserInfo {
 
     @Override
     public String getAvatarUrl() {
-        if (attributes.get("picture") instanceof Map<?, ?> pictureObj) {
-            if (pictureObj.get("data") instanceof Map<?, ?> dataObj) {
-                Object url = dataObj.get("url");
-                if (url != null) return String.valueOf(url);
+        Object pictureObj = attributes.get("picture");
+        if (pictureObj instanceof Map<?, ?> pictureMap) {
+            Object dataObj = pictureMap.get("data");
+            if (dataObj instanceof Map<?, ?> dataMap) {
+                Object url = dataMap.get("url");
+                if (url instanceof String urlStr && !urlStr.isBlank()) {
+                    return urlStr;
+                }
             }
         }
-        return "https://graph.facebook.com/" + getId() + "/picture?type=large";
+        return null;
     }
 }
