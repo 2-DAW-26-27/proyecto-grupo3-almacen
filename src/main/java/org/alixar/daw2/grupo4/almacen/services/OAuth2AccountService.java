@@ -7,6 +7,8 @@ import org.alixar.daw2.grupo4.almacen.repositories.UserIdentityRepository;
 import org.alixar.daw2.grupo4.almacen.repositories.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,10 +22,12 @@ public class OAuth2AccountService {
 
     private final UserIdentityRepository identityRepository;
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public OAuth2AccountService(UserIdentityRepository identityRepository, UserRepository userRepository) {
+    public OAuth2AccountService(UserIdentityRepository identityRepository, UserRepository userRepository, @Lazy PasswordEncoder passwordEncoder) {
         this.identityRepository = identityRepository;
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional
@@ -91,6 +95,22 @@ public class OAuth2AccountService {
         }
 
         identityRepository.delete(identity);
+    }
+
+    @Transactional
+    public void setLocalPassword(Long userId, String rawPassword, String confirmPassword) {
+        if (rawPassword == null || rawPassword.length() < 8) {
+            throw new IllegalArgumentException("La contraseña debe tener al menos 8 caracteres.");
+        }
+        if (!rawPassword.equals(confirmPassword)) {
+            throw new IllegalArgumentException("Las contraseñas no coinciden.");
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado."));
+
+        user.setPassword(passwordEncoder.encode(rawPassword));
+        userRepository.save(user);
     }
 
     public List<UserIdentity> getUserIdentities(Long userId) {

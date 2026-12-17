@@ -1,7 +1,9 @@
 package org.alixar.daw2.grupo4.almacen.config;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.alixar.daw2.grupo4.almacen.handlers.CustomOAuth2FailureHandler;
 import org.alixar.daw2.grupo4.almacen.handlers.CustomOAuth2SuccessHandler;
+import org.alixar.daw2.grupo4.almacen.repositories.UserRepository;
 import org.alixar.daw2.grupo4.almacen.services.CustomUserDetailsService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,9 +18,17 @@ import org.springframework.security.config.annotation.web.configurers.RequestCac
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
+import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Configura la seguridad de la aplicación, definiendo autenticación y
@@ -39,6 +49,12 @@ public class SecurityConfig {
 
     @Autowired
     private CustomOAuth2FailureHandler customOAuth2FailureHandler;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private ClientRegistrationRepository clientRegistrationRepository;
 
     /**
      * Configura el filtro de seguridad para las solicitudes HTTP, especificando las
@@ -64,15 +80,30 @@ public class SecurityConfig {
                 .formLogin(form -> {
                     logger.debug("Configurando formulario de inicio de sesión");
                     form
-                            .loginPage("/login")        // Página personalizada de login
-                            .defaultSuccessUrl("/")     // Redirige al inicio después del login
-                            .permitAll();               // Permite acceso a la página de login a todos los usuarios
+                            .loginPage("/login") // Página personalizada de login
+                            .defaultSuccessUrl("/") // Redirige al inicio después del login
+                            // Configura un manejador de éxito para establecer el avatar del usuario en la sesión
+                            .successHandler((request, response, authentication) -> {
+                                userRepository.findByUsername(authentication.getName()).ifPresent(u -> {
+                                    if (u.getImage() != null && !u.getImage().isBlank()) {
+                                        request.getSession(true).setAttribute("userAvatar", u.getImage());
+                                    } else {
+                                        request.getSession(true).removeAttribute("userAvatar");
+                                    }
+                                });
+                                response.sendRedirect("/");
+                            })
+                            .permitAll(); // Permite acceso a la página de login a todos los usuarios
                 })
                 .oauth2Login(oauth2 -> {
                     oauth2
                             .loginPage("/login") // Página personalizada de login para OAuth2
                             .successHandler(customOAuth2SuccessHandler) // Maneja el éxito de la autenticación OAuth2
-                            .failureHandler(customOAuth2FailureHandler); // Maneja el fallo de la autenticación OAuth2
+                            .failureHandler(customOAuth2FailureHandler) // Maneja el fallo de la autenticación OAuth2
+                            .authorizationEndpoint(endpoint -> endpoint
+                            .authorizationRequestResolver(
+                                    twitchClaimsAuthorizationRequestResolver(clientRegistrationRepository)
+                            ));
                 })
                 .logout(logout -> {
                     logout
@@ -115,5 +146,35 @@ public class SecurityConfig {
         PasswordEncoder encoder = new BCryptPasswordEncoder();
         logger.info("Saliendo del método passwordEncoder");
         return encoder;
+    }
+
+    private OAuth2AuthorizationRequestResolver twitchClaimsAuthorizationRequestResolver(
+            ClientRegistrationRepository clientRegistrationRepository) {
+        DefaultOAuth2AuthorizationRequestResolver defaultResolver =
+                new DefaultOAuth2AuthorizationRequestResolver(
+                        clientRegistrationRepository, "/oauth2/authorization");
+
+        return new OAuth2AuthorizationRequestResolver() {
+            @Override
+            public OAuth2AuthorizationRequest resolve(HttpServletRequest request) {
+                return customize(defaultResolver.resolve(request));
+            }
+
+            @Override
+            public OAuth2AuthorizationRequest resolve(HttpServletRequest request, String clientRegistrationId) {
+                return customize(defaultResolver.resolve(request, clientRegistrationId));
+            }
+
+            private OAuth2AuthorizationRequest customize(OAuth2AuthorizationRequest req) {
+                if (req == null || !"twitch".equals(req.getAttributes().get(OAuth2ParameterNames.REGISTRATION_ID))) {
+                    return req;
+                }
+                Map<String, Object> extraParams = new LinkedHashMap<>(req.getAdditionalParameters());
+                extraParams.putIfAbsent("claims", "{\"userinfo\":{\"picture\":null}}");
+                return OAuth2AuthorizationRequest.from(req)
+                        .additionalParameters(extraParams)
+                        .build();
+            }
+        };
     }
 }

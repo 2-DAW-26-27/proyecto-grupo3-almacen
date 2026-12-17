@@ -9,6 +9,7 @@ import org.alixar.daw2.grupo4.almacen.entities.User;
 import org.alixar.daw2.grupo4.almacen.oauth2.OAuth2UserInfo;
 import org.alixar.daw2.grupo4.almacen.oauth2.OAuth2UserInfoFactory;
 import org.alixar.daw2.grupo4.almacen.oauth2.PendingOAuth2Registration;
+import org.alixar.daw2.grupo4.almacen.repositories.UserRepository;
 import org.alixar.daw2.grupo4.almacen.services.OAuth2AccountService;
 import org.alixar.daw2.grupo4.almacen.services.SignInService;
 import org.springframework.security.core.Authentication;
@@ -24,10 +25,12 @@ import java.util.Optional;
 public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler {
     private final OAuth2AccountService accountService;
     private final SignInService signInService;
+    private final UserRepository userRepository;
 
-    public CustomOAuth2SuccessHandler(OAuth2AccountService accountService, SignInService signInService) {
+    public CustomOAuth2SuccessHandler(OAuth2AccountService accountService, SignInService signInService, UserRepository userRepository) {
         this.accountService = accountService;
         this.signInService = signInService;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -78,6 +81,23 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
         // CASO B: Iniciar sesión como el usuario local con sus roles
         UserDetails userDetails = signInService.load(user.get().getUsername());
         signInService.signIn(userDetails, request, response);
+
+        String providerAvatar = info.getAvatarUrl();
+        String avatar = (providerAvatar != null && !providerAvatar.isBlank())
+                ? providerAvatar
+                : user.get().getImage();
+
+        if (providerAvatar != null && !providerAvatar.isBlank()) {
+            user.get().setImage(providerAvatar);
+            userRepository.save(user.get());
+        }
+
+        if (avatar != null && !avatar.isBlank()) {
+            request.getSession(true).setAttribute("userAvatar", avatar);
+        } else {
+            request.getSession(true).removeAttribute("userAvatar");
+        }
+
         response.sendRedirect("/");
     }
 }
