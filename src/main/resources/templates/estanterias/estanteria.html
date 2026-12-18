@@ -27,14 +27,14 @@
         </div>
         <div class="col-auto">
             <select name="lleno" class="form-select">
-                <option value="">--</option>
+                <option value="">-- Lleno --</option>
                 <option value="true" th:selected="${lleno == true}" th:text="#{msg.estanteria.yes}">Sí</option>
                 <option value="false" th:selected="${lleno == false}" th:text="#{msg.estanteria.no}">No</option>
             </select>
         </div>
         <div class="col-auto">
             <select name="pasilloId" class="form-select">
-                <option value="">--</option>
+                <option value="">-- Pasillo --</option>
                 <option th:each="e : ${listPasillos}" th:value="${e.id}" th:text="${e.numero}"
                         th:selected="${e.id == pasilloId}"></option>
             </select>

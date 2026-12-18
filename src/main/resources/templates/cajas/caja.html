@@ -27,7 +27,7 @@
         </div>
         <div class="col-auto">
             <select name="estanteriaId" class="form-select">
-                <option value="">--</option>
+                <option value="">-- Estanteria --</option>
                 <option th:each="e : ${listEstanterias}" th:value="${e.id}" th:text="${e.id + ' - ' + e.material}"
                         th:selected="${e.id == estanteriaId}"></option>
             </select>
