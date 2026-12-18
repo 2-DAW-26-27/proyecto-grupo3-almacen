@@ -113,13 +113,17 @@
     </table>
 
     <!-- Paginación: los enlaces arrastran el filtro y el orden actuales. -->
-    <nav th:if="${pageEstanterias.totalPages > 1}">
-        <a th:each="i : ${#numbers.sequence(0, pageEstanterias.totalPages - 1)}"
-           th:href="@{/estanterias(page=${i}, size=${pageEstanterias.size},
-                    material=${material}, lleno=${lleno}, pasilloId=${pasilloId},
-                    sortField=${sortField}, sortDir=${sortDir})}"
-           th:text="${i + 1}"
-           th:classappend="${i == pageEstanterias.number} ? 'active'"></a>
+    <nav th:if="${pageEstanterias != null and pageEstanterias.totalPages > 1}" aria-label="Paginación de provincias">
+        <ul class="pagination">
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, pageEstanterias.totalPages - 1)}"
+                th:classappend="${i == pageEstanterias.number} ? 'active'">
+                <a class="page-link"
+                   th:href="@{/cajas(page=${i},size=${pageEstanterias.size},
+                               material=${material}, lleno=${lleno}, pasilloId=${pasilloId},
+                               sortField=${sortField},sortDir=${sortDir})}"
+                   th:text="${i + 1}"></a>
+            </li>
+        </ul>
     </nav>
 
     <!-- Enlace para acceder al formulario de creación de una estantería. -->

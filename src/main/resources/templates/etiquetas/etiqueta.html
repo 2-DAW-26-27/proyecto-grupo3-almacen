@@ -90,13 +90,17 @@
     </table>
 
     <!-- Paginación: los enlaces arrastran el filtro y el orden actuales. -->
-    <nav th:if="${pageEtiquetas.totalPages > 1}">
-        <a th:each="i : ${#numbers.sequence(0, pageEtiquetas.totalPages - 1)}"
-           th:href="@{/etiquetas(page=${i}, size=${pageEtiquetas.size},
-                    codigoBarras=${codigoBarras},
-                    sortField=${sortField}, sortDir=${sortDir})}"
-           th:text="${i + 1}"
-           th:classappend="${i == pageEtiquetas.number} ? 'active'"></a>
+    <nav th:if="${pageEtiquetas != null and pageEtiquetas.totalPages > 1}" aria-label="Paginación de provincias">
+        <ul class="pagination">
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, pageEtiquetas.totalPages - 1)}"
+                th:classappend="${i == pageEtiquetas.number} ? 'active'">
+                <a class="page-link"
+                   th:href="@{/etiquetas(page=${i},size=${pageEtiquetas.size},
+                               codigoBarras=${codigoBarras},
+                               sortField=${sortField},sortDir=${sortDir})}"
+                   th:text="${i + 1}"></a>
+            </li>
+        </ul>
     </nav>
 
     <!-- Enlace para acceder al formulario de creación de una etiqueta. -->

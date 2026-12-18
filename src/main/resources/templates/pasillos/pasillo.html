@@ -101,13 +101,17 @@
     </table>
 
     <!-- Paginación: los enlaces arrastran el filtro y el orden actuales. -->
-    <nav th:if="${pagePasillos.totalPages > 1}">
-        <a th:each="i : ${#numbers.sequence(0, pagePasillos.totalPages - 1)}"
-           th:href="@{/pasillos(page=${i}, size=${pagePasillos.size},
-                    numero=${numero}, almacenId=${almacenId},
-                    sortField=${sortField}, sortDir=${sortDir})}"
-           th:text="${i + 1}"
-           th:classappend="${i == pagePasillos.number} ? 'active'"></a>
+    <nav th:if="${pagePasillos != null and pagePasillos.totalPages > 1}" aria-label="Paginación de provincias">
+        <ul class="pagination">
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, pagePasillos.totalPages - 1)}"
+                th:classappend="${i == pagePasillos.number} ? 'active'">
+                <a class="page-link"
+                   th:href="@{/pasillos(page=${i},size=${pagePasillos.size},
+                               numero=${numero}, almacenId=${almacenId},
+                               sortField=${sortField},sortDir=${sortDir})}"
+                   th:text="${i + 1}"></a>
+            </li>
+        </ul>
     </nav>
 
     <!-- Enlace para abrir el formulario de creación de un nuevo pasillo. -->
