@@ -108,13 +108,17 @@
     </table>
 
     <!-- Paginación: los enlaces arrastran el filtro y el orden actuales. -->
-    <nav th:if="${pageCajas.totalPages > 1}">
-        <a th:each="i : ${#numbers.sequence(0, pageCajas.totalPages - 1)}"
-           th:href="@{/cajas(page=${i}, size=${pageCajas.size},
-                    contenido=${contenido}, estanteriaId=${estanteriaId},
-                    sortField=${sortField}, sortDir=${sortDir})}"
-           th:text="${i + 1}"
-           th:classappend="${i == pageCajas.number} ? 'active'"></a>
+    <nav th:if="${pageCajas != null and pageCajas.totalPages > 1}" aria-label="Paginación de provincias">
+        <ul class="pagination">
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, pageCajas.totalPages - 1)}"
+                th:classappend="${i == pageCajas.number} ? 'active'">
+                <a class="page-link"
+                   th:href="@{/cajas(page=${i},size=${pageCajas.size},
+                               contenido=${contenido}, estanteriaId=${estanteriaId},
+                               sortField=${sortField},sortDir=${sortDir})}"
+                   th:text="${i + 1}"></a>
+            </li>
+        </ul>
     </nav>
 
     <!-- Enlace para acceder al formulario de creación de una caja. -->
