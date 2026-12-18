@@ -23,7 +23,7 @@
     <!-- Formulario de búsqueda (GET): el filtro se mantiene en la URL. -->
     <form th:action="@{/etiquetas}" method="get" class="row g-2 mb-3">
         <div class="col-auto">
-            <input type="text" name="codigoBarras" th:value="${codigoBarras}" class="form-control"/>
+            <input type="text" name="codigoBarras" th:value="${codigoBarras}" class="form-control" placeholder="Código de barras"/>
         </div>
         <div class="col-auto">
             <button type="submit" class="btn btn-primary" th:text="#{msg.filter.search}">Buscar</button>

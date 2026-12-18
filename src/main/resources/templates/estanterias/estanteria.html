@@ -23,7 +23,7 @@
     <!-- Formulario de búsqueda (GET): el filtro se mantiene en la URL. -->
     <form th:action="@{/estanterias}" method="get" class="row g-2 mb-3">
         <div class="col-auto">
-            <input type="text" name="material" th:value="${material}" class="form-control"/>
+            <input type="text" name="material" th:value="${material}" class="form-control" placeholder="Material de la estanteria"/>
         </div>
         <div class="col-auto">
             <select name="lleno" class="form-select">

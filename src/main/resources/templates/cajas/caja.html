@@ -23,7 +23,7 @@
     <!-- Formulario de búsqueda (GET): el filtro se mantiene en la URL. -->
     <form th:action="@{/cajas}" method="get" class="row g-2 mb-3">
         <div class="col-auto">
-            <input type="text" name="contenido" th:value="${contenido}" class="form-control"/>
+            <input type="text" name="contenido" th:value="${contenido}" class="form-control" placeholder="Contenido de la caja"/>
         </div>
         <div class="col-auto">
             <select name="estanteriaId" class="form-select">

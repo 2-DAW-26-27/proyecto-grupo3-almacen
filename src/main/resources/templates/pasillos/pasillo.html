@@ -24,7 +24,7 @@
     <!-- Formulario de búsqueda (GET): el filtro se mantiene en la URL. -->
     <form th:action="@{/pasillos}" method="get" class="row g-2 mb-3">
         <div class="col-auto">
-            <input type="number" name="numero" th:value="${numero}" class="form-control"/>
+            <input type="number" name="numero" th:value="${numero}" class="form-control" placeholder="Número de pasillo"/>
         </div>
         <div class="col-auto">
             <select name="almacenId" class="form-select">
