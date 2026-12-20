@@ -25,12 +25,20 @@
         <div class="col-auto">
             <input type="text" name="material" th:value="${material}" class="form-control" placeholder="Material de la estanteria"/>
         </div>
-        <div class="col-auto">
-            <select name="lleno" class="form-select">
-                <option value="">--</option>
-                <option value="true" th:selected="${lleno == true}" th:text="#{msg.estanteria.yes}">Sí</option>
-                <option value="false" th:selected="${lleno == false}" th:text="#{msg.estanteria.no}">No</option>
-            </select>
+        <div class="col-auto d-flex align-items-center">
+            <div class="form-check">
+                <input type="checkbox"
+                       id="lleno"
+                       name="lleno"
+                       value="true"
+                       class="form-check-input"
+                       th:checked="${lleno == true}"/>
+                <label for="lleno"
+                       class="form-check-label"
+                       th:text="#{msg.estanteria.filter.soloLlenas}">
+                    Solo llenas
+                </label>
+            </div>
         </div>
         <div class="col-auto">
             <select name="pasilloId" class="form-select">
@@ -118,7 +126,7 @@
             <li class="page-item" th:each="i : ${#numbers.sequence(0, pageEstanterias.totalPages - 1)}"
                 th:classappend="${i == pageEstanterias.number} ? 'active'">
                 <a class="page-link"
-                   th:href="@{/cajas(page=${i},size=${pageEstanterias.size},
+                   th:href="@{/estanterias(page=${i},size=${pageEstanterias.size},
                                material=${material}, lleno=${lleno}, pasilloId=${pasilloId},
                                sortField=${sortField},sortDir=${sortDir})}"
                    th:text="${i + 1}"></a>
