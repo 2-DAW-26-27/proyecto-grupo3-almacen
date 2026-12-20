@@ -57,9 +57,15 @@
             </th>
             <th>
                 <a th:href="@{/pasillos(numero=${numero}, almacenId=${almacenId},
-                         sortField='almacen.ciudad',
-                         sortDir=${sortField == 'almacen.ciudad' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                 sortField='almacen.id',
+                 sortDir=${sortField == 'almacen.id' and sortDir == 'asc' ? 'desc' : 'asc'})}"
                    th:text="#{msg.pasillo.table.almacen}">Almacén</a>
+            </th>
+            <th>
+                <a th:href="@{/pasillos(numero=${numero}, almacenId=${almacenId},
+                 sortField='almacen.ciudad',
+                 sortDir=${sortField == 'almacen.ciudad' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.pasillo.table.ciudad}">Ciudad</a>
             </th>
             <th th:text="#{msg.pasillo.table.actions}">Acciones</th>
         </tr>
@@ -75,6 +81,7 @@
             <!-- Si el almacén tiene nombre, usa ${pasillo.almacen.nombre} -->
             <!-- Muestra el identificador del almacén al que pertenece el pasillo. -->
             <td th:text="${pasillo.almacen.id}"></td>
+            <td th:text="${pasillo.almacen.ciudad}"></td>
 
             <td>
                 <!-- Enlace para acceder al formulario de edición del pasillo seleccionado. -->
