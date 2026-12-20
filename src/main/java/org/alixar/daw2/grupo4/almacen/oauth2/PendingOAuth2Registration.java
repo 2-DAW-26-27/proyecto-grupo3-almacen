@@ -2,6 +2,11 @@ package org.alixar.daw2.grupo4.almacen.oauth2;
 
 import java.io.Serializable;
 
+/**
+ * Clase que representa un registro pendiente de un usuario OAuth2.
+ * Contiene información relevante del usuario obtenida del proveedor OAuth2 antes de completar el registro.
+ * Esta clase se utiliza para almacenar temporalmente los datos del usuario en la sesión antes de crear una cuenta en la aplicación.
+ */
 public record PendingOAuth2Registration(
         String provider,
         String providerUserId,
