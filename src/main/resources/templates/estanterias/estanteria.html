@@ -42,7 +42,7 @@
         </div>
         <div class="col-auto">
             <select name="pasilloId" class="form-select">
-                <option value="">--</option>
+                <option value="">-- Pasillo --</option>
                 <option th:each="e : ${listPasillos}" th:value="${e.id}" th:text="${e.numero}"
                         th:selected="${e.id == pasilloId}"></option>
             </select>

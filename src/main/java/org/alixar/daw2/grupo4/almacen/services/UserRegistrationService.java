@@ -14,6 +14,11 @@ import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.util.Set;
 
+/**
+ * Servicio para manejar el registro de usuarios a través de proveedores OAuth2.
+ * Proporciona métodos para sugerir nombres de usuario únicos y registrar nuevos usuarios vinculados a cuentas externas.
+ * Gestiona la creación de usuarios locales, asignación de roles y almacenamiento de identidades de usuario vinculadas.
+ */
 @Service
 public class UserRegistrationService {
     private final UserRepository userRepository;
@@ -27,6 +32,14 @@ public class UserRegistrationService {
         this.identityRepository = identityRepository;
     }
 
+    /**
+     * Sugiere un nombre de usuario único basado en la información del registro pendiente de OAuth2.
+     * Prioriza el nombre real, el nombre de usuario del proveedor o el correo electrónico para generar una base para el nombre de usuario.
+     * Normaliza el nombre, elimina caracteres especiales y verifica la disponibilidad del nombre de usuario en la base de datos.
+     *
+     * @param pending La información del registro pendiente de OAuth2.
+     * @return Un nombre de usuario sugerido y único.
+     */
     public String suggestUsername(PendingOAuth2Registration pending) {
         // Priorizar nombre real o username del proveedor antes que el email
         String base = pending.name();
@@ -61,6 +74,15 @@ public class UserRegistrationService {
         return candidate;
     }
 
+    /**
+     * Registra un nuevo usuario basado en la información de registro pendiente de OAuth2.
+     * Verifica la disponibilidad del nombre de usuario y el correo electrónico, y crea un nuevo usuario con los datos proporcionados.
+     *
+     * @param username El nombre de usuario sugerido.
+     * @param email El correo electrónico del usuario.
+     * @param pending La información del registro pendiente de OAuth2.
+     * @return El usuario registrado.
+     */
     @Transactional
     public User registerOAuth2User(String username, String email, PendingOAuth2Registration pending) {
         if (userRepository.existsByUsername(username)) {
@@ -74,7 +96,7 @@ public class UserRegistrationService {
         Role userRole = roleRepository.findByName("ROLE_USER")
                 .orElseThrow(() -> new IllegalStateException("Rol ROLE_USER no encontrado"));
 
-        // Separar nombre y apellido si el proveedor devuelve nombre completo (ej: "Juan Pérez")
+        // Separar nombre y apellido si el proveedor devuelve nombre completo
         String rawName = (pending.name() != null && !pending.name().isBlank())
                 ? pending.name().trim()
                 : username;

@@ -28,7 +28,7 @@
         </div>
         <div class="col-auto">
             <select name="almacenId" class="form-select">
-                <option value="">--</option>
+                <option value="">-- Almacén --</option>
                 <option th:each="e : ${listAlmacenes}" th:value="${e.id}" th:text="${e.ciudad}"
                         th:selected="${e.id == almacenId}"></option>
             </select>

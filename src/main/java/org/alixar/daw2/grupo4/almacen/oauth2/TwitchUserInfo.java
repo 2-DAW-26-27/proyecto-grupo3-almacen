@@ -2,24 +2,58 @@ package org.alixar.daw2.grupo4.almacen.oauth2;
 
 import java.util.Map;
 
+/**
+ * Clase que representa la información del usuario obtenida de Twitch.
+ * Esta clase extiende de OAuth2UserInfo y proporciona métodos específicos para acceder a los atributos del usuario de Twitch.
+ * Se encarga de extraer información como el ID del usuario, nombre de usuario, correo electrónico, verificación del correo, nombre completo y URL del avatar.
+ * Los atributos se obtienen del mapa de atributos proporcionado por el proveedor OAuth2 (Twitch).
+ */
 public class TwitchUserInfo extends OAuth2UserInfo {
     public TwitchUserInfo(Map<String, Object> attributes) { super(attributes); }
 
-    @Override public String getProvider() { return "twitch"; }
-    @Override public String getId() { return String.valueOf(attributes.get("sub")); }
-    @Override public String getUsername() {
+    @Override
+    public String getProvider() {
+        return "twitch";
+    }
+
+    @Override
+    public String getId() {
+        return String.valueOf(attributes.get("sub"));
+    }
+
+    @Override
+    public String getUsername() {
         Object preferred = attributes.get("preferred_username");
         return preferred != null ? String.valueOf(preferred) : getEmail();
     }
-    @Override public String getEmail() { return (String) attributes.get("email"); }
-    @Override public boolean isEmailVerified() {
-        return Boolean.TRUE.equals(attributes.get("email_verified"));
+
+    @Override
+    public String getEmail() {
+        Object email = attributes.get("email");
+        return (email instanceof String str && !str.isBlank()) ? str.trim().toLowerCase() : null;
     }
-    @Override public String getName() {
+
+    @Override
+    public boolean isEmailVerified() {
+        String email = getEmail();
+        if (email == null) {
+            return false;
+        }
+        Object verified = attributes.get("email_verified");
+        if (verified != null) {
+            return Boolean.TRUE.equals(verified) || "true".equalsIgnoreCase(String.valueOf(verified));
+        }
+        return true;
+    }
+
+    @Override
+    public String getName() {
         Object name = attributes.get("name");
         return name != null ? String.valueOf(name) : getUsername();
     }
-    @Override public String getAvatarUrl() {
+
+    @Override
+    public String getAvatarUrl() {
         for (String key : new String[]{"picture", "profile_image_url", "avatar_url"}) {
             Object val = attributes.get(key);
             if (val instanceof String str && !str.isBlank()) {
