@@ -12,6 +12,11 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Service;
 
+/**
+ * Servicio para manejar el inicio y cierre de sesión de usuarios en la aplicación.
+ * Proporciona métodos para cargar detalles del usuario, iniciar sesión y cerrar sesión.
+ * Utiliza UserDetailsService para obtener información del usuario y SecurityContextRepository para gestionar el contexto de seguridad en la sesión HTTP.
+ */
 @Service
 public class SignInService {
     private final UserDetailsService userDetailsService;
@@ -21,10 +26,12 @@ public class SignInService {
         this.userDetailsService = userDetailsService;
     }
 
+    // Carga los detalles del usuario a partir de su nombre de usuario.
     public UserDetails load(String username) {
         return userDetailsService.loadUserByUsername(username);
     }
 
+    // Inicia sesión para el usuario especificado, estableciendo el contexto de seguridad en la sesión HTTP.
     public void signIn(UserDetails userDetails, HttpServletRequest request, HttpServletResponse response) {
         UsernamePasswordAuthenticationToken authentication =
                 new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
@@ -34,6 +41,7 @@ public class SignInService {
         securityContextRepository.saveContext(context, request, response);
     }
 
+    // Cierra la sesión del usuario actual, limpiando el contexto de seguridad y la sesión HTTP.
     public void signOut(HttpServletRequest request, HttpServletResponse response) {
         new SecurityContextLogoutHandler().logout(request, response, SecurityContextHolder.getContext().getAuthentication());
     }

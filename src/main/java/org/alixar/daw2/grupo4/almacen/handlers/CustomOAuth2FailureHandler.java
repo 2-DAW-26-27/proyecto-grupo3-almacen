@@ -9,6 +9,11 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 
+/**
+ * Manejador de fallo de autenticación OAuth2 personalizado que gestiona la lógica cuando ocurre un error durante el proceso de autenticación.
+ * Se encarga de limpiar el contexto de seguridad, invalidar la sesión actual y redirigir al usuario a la página de inicio de sesión con un mensaje de error.
+ * Este manejador se utiliza para proporcionar retroalimentación al usuario cuando no se puede completar el inicio de sesión externo.
+ */
 @Component
 public class CustomOAuth2FailureHandler implements AuthenticationFailureHandler {
 

@@ -17,6 +17,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 
+/**
+ * Controlador para manejar el registro de usuarios a través de OAuth2.
+ * Proporciona métodos para mostrar el formulario de registro y procesar el registro de un usuario OAuth2 pendiente.
+ * Gestiona la sesión del usuario y realiza el inicio de sesión automático después del registro exitoso.
+ */
 @Controller
 public class RegistrationController {
     public static final String PENDING_REGISTRATION = "PENDING_OAUTH2_REGISTRATION";
@@ -29,6 +34,14 @@ public class RegistrationController {
         this.signInService = signInService;
     }
 
+    /**
+     * Muestra el formulario de registro para un usuario OAuth2 pendiente.
+     * Si no hay un registro pendiente en la sesión, redirige al inicio de sesión.
+     *
+     * @param session La sesión HTTP actual.
+     * @param model   El modelo para pasar atributos a la vista.
+     * @return La vista del formulario de registro o redirección al inicio de sesión.
+     */
     @GetMapping("/register/oauth2")
     public String showOAuth2Register(HttpSession session, Model model) {
         PendingOAuth2Registration pending = (PendingOAuth2Registration) session.getAttribute(PENDING_REGISTRATION);
@@ -45,6 +58,17 @@ public class RegistrationController {
         return "register-oauth2";
     }
 
+    /**
+     * Procesa el formulario de registro para un usuario OAuth2 pendiente.
+     *
+     * @param form      El formulario de registro con los datos del usuario.
+     * @param result    El resultado de la validación del formulario.
+     * @param session   La sesión HTTP actual.
+     * @param model     El modelo para pasar atributos a la vista.
+     * @param request   La solicitud HTTP.
+     * @param response  La respuesta HTTP.
+     * @return La vista del formulario de registro o redirección a la página principal.
+     */
     @PostMapping("/register/oauth2")
     public String processOAuth2Register(@Valid @ModelAttribute("form") OAuth2RegisterForm form,
                                         BindingResult result, HttpSession session, Model model,

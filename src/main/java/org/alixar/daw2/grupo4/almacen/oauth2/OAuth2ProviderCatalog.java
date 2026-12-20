@@ -11,6 +11,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Catálogo de proveedores OAuth2 configurados en la aplicación.
+ * Proporciona métodos para obtener información sobre los proveedores disponibles y sus estilos asociados.
+ * También registra los proveedores configurados en el registro de logs al iniciar la aplicación.
+ */
 @Component
 public class OAuth2ProviderCatalog {
     private static final Logger log = LoggerFactory.getLogger(OAuth2ProviderCatalog.class);
@@ -28,7 +33,11 @@ public class OAuth2ProviderCatalog {
         this.registrationRepository = registrationRepository;
     }
 
-    @SuppressWarnings("unchecked")
+    /**
+     * Obtiene la lista de proveedores OAuth2 configurados.
+     *
+     * @return Lista de proveedores con su información y estilos asociados.
+     */
     public List<ProviderView> getProviders() {
         List<ProviderView> list = new ArrayList<>();
         if (registrationRepository instanceof Iterable<?> iterable) {
@@ -41,6 +50,9 @@ public class OAuth2ProviderCatalog {
         return list;
     }
 
+    /**
+     * Registra en el log la lista de proveedores OAuth2 configurados.
+     */
     @PostConstruct
     public void logConfiguredProviders() {
         List<String> ids = getProviders().stream().map(ProviderView::id).toList();

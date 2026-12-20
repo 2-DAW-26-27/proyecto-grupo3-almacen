@@ -18,6 +18,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * Controlador para manejar la gestión de cuentas de usuario y la vinculación/desvinculación de cuentas externas (OAuth2).
+ * Proporciona métodos para mostrar las cuentas vinculadas, iniciar el proceso de vinculación con un proveedor OAuth2,
+ * desvincular cuentas externas y establecer contraseñas locales.
+ * Gestiona la sesión del usuario y proporciona mensajes de éxito o error según las acciones realizadas.
+ */
 @Controller
 public class AccountController {
     public static final String LINKING_USER_ID = "LINKING_USER_ID";
@@ -34,6 +40,16 @@ public class AccountController {
         this.providerCatalog = providerCatalog;
     }
 
+    /**
+     * Muestra la página de gestión de cuentas del usuario autenticado.
+     * Obtiene las identidades vinculadas al usuario y los proveedores disponibles para vinculación.
+     * También muestra mensajes de éxito o error almacenados en la sesión.
+     *
+     * @param auth    La autenticación del usuario actual.
+     * @param session La sesión HTTP actual.
+     * @param model   El modelo para pasar atributos a la vista.
+     * @return La vista de gestión de cuentas.
+     */
     @GetMapping("/accounts")
     public String accounts(Authentication auth, HttpSession session, Model model) {
         User user = userRepository.findByUsername(auth.getName()).orElseThrow();
@@ -53,6 +69,14 @@ public class AccountController {
         return "accounts";
     }
 
+    /**
+     * Inicia el proceso de vinculación de una cuenta externa (OAuth2) con la cuenta del usuario autenticado.
+     *
+     * @param provider El proveedor OAuth2 con el que se desea vincular la cuenta.
+     * @param auth     La autenticación del usuario actual.
+     * @param session  La sesión HTTP actual.
+     * @return Redirección a la página de autorización del proveedor OAuth2.
+     */
     @GetMapping("/accounts/link/{provider}")
     public String startLinking(@PathVariable String provider, Authentication auth, HttpSession session) {
         User user = userRepository.findByUsername(auth.getName()).orElseThrow();
@@ -61,6 +85,15 @@ public class AccountController {
         return "redirect:/oauth2/authorization/" + provider;
     }
 
+    /**
+     * Desvincula una cuenta externa (OAuth2) del usuario autenticado.
+     * Actualiza la sesión del usuario para reflejar los cambios en las identidades vinculadas y el avatar.
+     *
+     * @param identityId El ID de la identidad a desvincular.
+     * @param auth       La autenticación del usuario actual.
+     * @param session    La sesión HTTP actual.
+     * @return Redirección a la página de gestión de cuentas.
+     */
     @PostMapping("/accounts/unlink/{identityId}")
     public String unlink(@PathVariable Long identityId, Authentication auth, HttpSession session) {
         User user = userRepository.findByUsername(auth.getName()).orElseThrow();
@@ -88,6 +121,15 @@ public class AccountController {
         return "redirect:/accounts";
     }
 
+    /**
+     * Establece una contraseña local para el usuario autenticado.
+     *
+     * @param password          La nueva contraseña.
+     * @param confirmPassword La confirmación de la nueva contraseña.
+     * @param auth              La autenticación del usuario actual.
+     * @param session           La sesión HTTP actual.
+     * @return Redirección a la página de gestión de cuentas.
+     */
     @PostMapping("/accounts/password")
     public String setPassword(@RequestParam String password,
                               @RequestParam String confirmPassword,

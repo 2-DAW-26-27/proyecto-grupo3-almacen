@@ -4,6 +4,11 @@ import lombok.Getter;
 
 import java.util.Map;
 
+/**
+ * Clase abstracta que representa la información del usuario obtenida de un proveedor OAuth2.
+ * Proporciona métodos abstractos para acceder a los atributos del usuario, como el ID, nombre de usuario, correo electrónico, verificación del correo, nombre completo y URL del avatar.
+ * Las clases concretas que extienden de esta clase deben implementar estos métodos según las especificaciones del proveedor OAuth2 correspondiente.
+ */
 @Getter
 public abstract class OAuth2UserInfo {
     protected final Map<String, Object> attributes;
