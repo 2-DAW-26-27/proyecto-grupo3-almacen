@@ -135,7 +135,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
             PendingOAuth2Registration pending = PendingOAuth2Registration.from(info);
             if (email != null && !email.isBlank()) {
                 pending = new PendingOAuth2Registration(
-                        pending.provider(), pending.providerUserId(), pending.providerUsername(), pending.name(), email, pending.emailVerified(), pending.avatarUrl());
+                        pending.provider(), pending.providerUserId(), pending.providerUsername(), pending.name(), email, pending.emailVerified() || "twitch".equalsIgnoreCase(provider), pending.avatarUrl());
             }
             newSession.setAttribute(RegistrationController.PENDING_REGISTRATION, pending);
             response.sendRedirect("/register/oauth2");
